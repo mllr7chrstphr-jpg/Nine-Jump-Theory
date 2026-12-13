@@ -343,4 +343,39 @@ theorem descriptor_eval {R : Type*} [CommRing R] (a b : R × R) (x : R) :
 theorem descriptor_edit {R : Type*} [CommRing R] (p w a b q : R) :
     (p+b*w+q)-(p+a*w+q) = (b-a)*w := by ring
 
+/-- Recursive information expression with literal affine transformations. -/
+inductive DescriptorTree (R : Type*) where
+  | leaf : R × R → DescriptorTree R
+  | cat : DescriptorTree R → DescriptorTree R → DescriptorTree R
+
+def treeDescriptor {R : Type*} [CommRing R] : DescriptorTree R → R × R
+  | .leaf a => a
+  | .cat a b => descriptorJoin (treeDescriptor a) (treeDescriptor b)
+
+def treeApply {R : Type*} [CommRing R] : DescriptorTree R → R → R
+  | .leaf a, x => x*a.1+a.2
+  | .cat a b, x => treeApply b (treeApply a x)
+
+/-- A cached tree descriptor agrees with recursive application. -/
+theorem tree_descriptor_correct {R : Type*} [CommRing R]
+    (t : DescriptorTree R) (x : R) :
+    x*(treeDescriptor t).1+(treeDescriptor t).2 = treeApply t x := by
+  induction t generalizing x with
+  | leaf a => rfl
+  | cat a b ia ib =>
+    simp only [treeDescriptor, treeApply]
+    rw [descriptor_eval, ia, ib]
+
+/-- Squaring a descriptor applies its transformation twice. -/
+theorem descriptor_square {R : Type*} [CommRing R] (a : R × R) (x : R) :
+    x*(descriptorJoin a a).1+(descriptorJoin a a).2 =
+      (x*a.1+a.2)*a.1+a.2 :=
+  descriptor_eval a a x
+
+/-- Repetition can be regrouped without changing the transformation. -/
+theorem descriptor_double_pair {R : Type*} [CommRing R] (a b : R × R) :
+    descriptorJoin (descriptorJoin a b) (descriptorJoin a b) =
+      descriptorJoin a (descriptorJoin b (descriptorJoin a b)) :=
+  descriptor_assoc a b (descriptorJoin a b)
+
 end NineJump.Unified
