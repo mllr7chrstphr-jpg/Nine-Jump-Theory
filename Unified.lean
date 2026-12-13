@@ -211,4 +211,48 @@ theorem pseudo_fold_quotient (d c h l q r : ℕ)
     (d+c)*h+l = d*h+(c*h+l) := by ring
     _ = d*(h+q)+r := by rw [he]; ring
 
+/-- Signed offsets above or below the radix preserve the quotient decomposition. -/
+theorem signed_fold_step (d c h l q : ℤ) :
+    d*q+(d+c)*h+l = d*(q+h)+(c*h+l) := by ring
+
+/-- Signed folding decreases a magnitude bound whenever the high part is nonzero. -/
+theorem signed_magnitude_bound (B C H L : ℕ)
+    (hc : C < B) (hh : 0 < H) :
+    C*H+L < B*H+L := by
+  have hm := Nat.mul_lt_mul_of_pos_right hc hh
+  omega
+
+/-- A valid signed reduction trace accumulates the removed quotient.
+The terminal state may include individual +/- modulus corrections. -/
+inductive SignedTrace (d : ℤ) : ℤ → ℤ → ℤ → Prop
+  | done (p : ℤ) : SignedTrace d p 0 p
+  | step (p h next q r : ℤ) (hp : p = d*h+next)
+      (rest : SignedTrace d next q r) : SignedTrace d p (h+q) r
+
+theorem signed_trace_invariant (d p q r : ℤ)
+    (tr : SignedTrace d p q r) : p = d*q+r := by
+  induction tr with
+  | done p => ring
+  | step p h next q r hp rest ih =>
+    calc
+      p = d*h+next := hp
+      _ = d*(h+q)+r := by rw [ih]; ring
+
+/-- A trace ending in a canonical remainder preserves the original residue. -/
+theorem signed_trace_remainder (d p q r : ℤ) (hd : 0 < d)
+    (hr : 0 ≤ r) (hlt : r < d) (tr : SignedTrace d p q r) :
+    p % d = r := by
+  have he := signed_trace_invariant d p q r tr
+  rw [he, Int.add_emod, Int.mul_emod]
+  simp [Int.emod_eq_of_lt hr hlt]
+
+/-- A signed final value strictly between -2D and 2D can be normalized
+by at most two additions or subtractions of D. -/
+theorem signed_final_correction (d n : ℤ) (hd : 0 < d)
+    (hl : -2*d < n) (hh : n < 2*d) :
+    (0 ≤ n ∧ n < d) ∨
+    (0 ≤ n+d ∧ n+d < d) ∨
+    (0 ≤ n+2*d ∧ n+2*d < d) ∨
+    (0 ≤ n-d ∧ n-d < d) := by omega
+
 end NineJump.Unified
