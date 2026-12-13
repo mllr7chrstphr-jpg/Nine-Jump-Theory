@@ -41,3 +41,6 @@ jobs:
 
       - name: Verify triple correction algebra
         run: lake env lean TripleCorrection.lean
+
+      - name: Verify trace separation lemmas
+        run: lake env lean TraceSplit.lean
