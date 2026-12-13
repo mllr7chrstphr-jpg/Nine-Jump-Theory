@@ -63,7 +63,7 @@ theorem nested_jumps (k n : ℕ) : folds k (9 * n) = 9 * jump k n := by
   | succ k ih =>
     rw [folds, ih, fold_nine]
     unfold jump
-    simp only [pow_one, pow_succ]
+    simp only [pow_succ, pow_zero, one_mul]
     rw [ceilDiv_nested n (10 ^ k) 10 (by positivity) (by decide)]
 
 theorem decimal_prefix (k n : ℕ) :
