@@ -23,3 +23,6 @@ jobs:
 
       - name: Verify weighted folding proofs
         run: lake env lean Weighted.lean
+
+      - name: Verify adaptive trace proofs
+        run: lake env lean Adaptive.lean
