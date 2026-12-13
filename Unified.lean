@@ -319,4 +319,28 @@ theorem arithmetic_horner_step {R : Type*} [CommRing R]
   rw [he]
   ring
 
+/-- Affine descriptors form an associative composition operation. -/
+def descriptorJoin {R : Type*} [CommRing R] (a b : R × R) : R × R :=
+  (a.1*b.1, a.2*b.1+b.2)
+
+theorem descriptor_assoc {R : Type*} [CommRing R] (a b c : R × R) :
+    descriptorJoin (descriptorJoin a b) c =
+      descriptorJoin a (descriptorJoin b c) := by
+  apply Prod.ext <;> simp [descriptorJoin] <;> ring
+
+theorem descriptor_identity {R : Type*} [CommRing R] (a : R × R) :
+    descriptorJoin (1,0) a = a ∧ descriptorJoin a (1,0) = a := by
+  constructor <;> apply Prod.ext <;> simp [descriptorJoin]
+
+/-- Evaluating the joined descriptor is equivalent to successive updates. -/
+theorem descriptor_eval {R : Type*} [CommRing R] (a b : R × R) (x : R) :
+    x*(descriptorJoin a b).1+(descriptorJoin a b).2 =
+      (x*a.1+a.2)*b.1+b.2 := by
+  simp [descriptorJoin]
+  ring
+
+/-- A point edit changes only its weighted contribution. -/
+theorem descriptor_edit {R : Type*} [CommRing R] (p w a b q : R) :
+    (p+b*w+q)-(p+a*w+q) = (b-a)*w := by ring
+
 end NineJump.Unified
