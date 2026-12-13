@@ -378,4 +378,14 @@ theorem descriptor_double_pair {R : Type*} [CommRing R] (a b : R × R) :
       descriptorJoin a (descriptorJoin b (descriptorJoin a b)) :=
   descriptor_assoc a b (descriptorJoin a b)
 
+/-- A cached zero-byte transform contributes no residue when applied to zero. -/
+theorem zero_descriptor_join {R : Type*} [CommRing R] (p q : R) :
+    descriptorJoin (p,0) (q,0) = (p*q,0) := by
+  simp [descriptorJoin]
+
+/-- A reusable zero-block factor may be combined with any input descriptor. -/
+theorem cached_factor_eval {R : Type*} [CommRing R] (a : R × R) (p : R) :
+    descriptorJoin a (p,0) = (a.1*p,a.2*p) := by
+  simp [descriptorJoin]
+
 end NineJump.Unified
