@@ -446,4 +446,49 @@ theorem affine_square_compose {R : Type*} [CommRing R]
     c^2*(a^2*q+2*a*b*s+b^2*n)+2*c*d*(a*s+b*n)+d^2*n =
       (c*a)^2*q+2*(c*a)*(c*b+d)*s+(c*b+d)^2*n := by ring
 
+/-- Linear reference semantics for repeating an affine descriptor. -/
+def descriptorRepeat {R : Type*} [CommRing R] (a : R × R) : ℕ → R × R
+  | 0 => (1,0)
+  | n+1 => descriptorJoin (descriptorRepeat a n) a
+
+theorem descriptor_repeat_add {R : Type*} [CommRing R] (a : R × R) (m n : ℕ) :
+    descriptorRepeat a (m+n) =
+      descriptorJoin (descriptorRepeat a m) (descriptorRepeat a n) := by
+  induction n with
+  | zero =>
+    simp only [Nat.add_zero, descriptorRepeat]
+    exact ((descriptor_identity (descriptorRepeat a m)).2).symm
+  | succ n ih =>
+    rw [Nat.add_succ]
+    simp only [descriptorRepeat]
+    rw [ih, descriptor_assoc]
+
+/-- Evaluate a binary exponent with least significant bit at the head. -/
+def descriptorBits {R : Type*} [CommRing R] (a : R × R) : List Bool → R × R
+  | [] => (1,0)
+  | b::bs =>
+    let t := descriptorBits a bs
+    let sq := descriptorJoin t t
+    if b then descriptorJoin sq a else sq
+
+/-- The bit list is interpreted least significant bit first. -/
+def descriptorBitValue : List Bool → ℕ
+  | [] => 0
+  | b::bs => 2 * descriptorBitValue bs + (if b then 1 else 0)
+
+theorem descriptor_bits_correct {R : Type*} [CommRing R]
+    (a : R × R) (bs : List Bool) :
+    descriptorBits a bs = descriptorRepeat a (descriptorBitValue bs) := by
+  induction bs with
+  | nil => rfl
+  | cons b bs ih =>
+    have h : descriptorRepeat a (2 * descriptorBitValue bs) =
+        descriptorJoin (descriptorRepeat a (descriptorBitValue bs))
+          (descriptorRepeat a (descriptorBitValue bs)) := by
+      rw [two_mul, descriptor_repeat_add]
+    cases b <;> simp only [descriptorBits, descriptorBitValue, Bool.false_eq_true,
+      if_false, if_true, Nat.add_zero, ih]
+    · exact h.symm
+    · rw [descriptorRepeat, h]
+
 end NineJump.Unified
