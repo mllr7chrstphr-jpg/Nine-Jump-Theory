@@ -20,3 +20,6 @@ jobs:
 
       - name: Verify generalized folding proofs
         run: lake env lean Generalized.lean
+
+      - name: Verify weighted folding proofs
+        run: lake env lean Weighted.lean
