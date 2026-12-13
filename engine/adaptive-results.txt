@@ -1,0 +1,9 @@
+18090 input/divisor cases; 54270 division checks; 18090 mixed-base trace checks passed
+3.13.5 x86_64
+7 builtin=0.212ms near=14.035ms (84.8 folds) binary=10.708ms (84.8 folds) adaptive=13.667ms (84.8 folds)
+9 builtin=0.047ms near=12.516ms (76.5 folds) binary=27.354ms (211.4 folds) adaptive=11.451ms (76.5 folds)
+251 builtin=0.046ms near=3.618ms (31.7 folds) binary=7.067ms (44.1 folds) adaptive=7.103ms (44.1 folds)
+255 builtin=0.046ms near=3.841ms (31.5 folds) binary=3.692ms (31.5 folds) adaptive=4.341ms (31.5 folds)
+257 builtin=0.050ms near=3.468ms (31.4 folds) binary=31.739ms (245.7 folds) adaptive=4.276ms (31.4 folds)
+9999 builtin=0.093ms near=3.632ms (19.0 folds) binary=23.087ms (178.3 folds) adaptive=2.855ms (19.0 folds)
+65535 builtin=0.049ms near=2.422ms (15.5 folds) binary=2.177ms (15.5 folds) adaptive=2.402ms (15.5 folds)
