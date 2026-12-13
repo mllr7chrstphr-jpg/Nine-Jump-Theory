@@ -184,4 +184,31 @@ theorem stream_correct (d : ℕ) (ls : List ℕ) (hd : 0 < d)
   rw [h.1]
   exact reconstruct_division d _ _ hd h.2
 
+/-- Generalized near-base folding preserves the integer residue. -/
+theorem pseudo_mersenne_fold (d c h l : ℤ) :
+    ((d+c)*h+l) % d = (c*h+l) % d := by
+  have he : (d+c)*h+l = d*h+(c*h+l) := by ring
+  rw [he, Int.add_emod, Int.mul_emod]
+  simp
+
+/-- A nonzero high digit strictly decreases under a fold when c < B. -/
+theorem pseudo_fold_decreases (B c h l : ℕ)
+    (hc : c < B) (hh : 0 < h) :
+    c*h+l < B*h+l := by
+  have hm : c*h < B*h := Nat.mul_lt_mul_of_pos_right hc hh
+  omega
+
+/-- Once below the base, at most one subtraction is needed if B ≤ 2D. -/
+theorem pseudo_final_bound (B d n : ℕ) (hb : B ≤ 2*d)
+    (hn : n < B) (hd : d ≤ n) :
+    n-d < d := by omega
+
+/-- A fold also transports the removed multiple of the modulus. -/
+theorem pseudo_fold_quotient (d c h l q r : ℕ)
+    (he : c*h+l = d*q+r) :
+    (d+c)*h+l = d*(h+q)+r := by
+  calc
+    (d+c)*h+l = d*h+(c*h+l) := by ring
+    _ = d*(h+q)+r := by rw [he]; ring
+
 end NineJump.Unified
