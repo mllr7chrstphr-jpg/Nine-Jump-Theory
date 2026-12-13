@@ -75,4 +75,24 @@ theorem combine_representatives {R : Type*} [CommRing R]
 theorem char_two_near_base {R : Type*} [CommRing R] [CharP R 2]
     (B n : R) : (B+1)*n = B*n+n := by ring
 
+/-- A folding step transports a known quotient into the final quotient. -/
+theorem fold_quotient_transport (d h l t r : ℕ)
+    (he : h + l = d*t+r) :
+    (d+1)*h+l = d*(h+t)+r := by
+  calc
+    (d+1)*h+l = d*h+(h+l) := by ring
+    _ = d*(h+t)+r := by rw [he]; ring
+
+/-- Two base digits require at most two divisor subtractions. -/
+theorem fold_two_digit_bound (d h l : ℕ) (hh : h ≤ d) (hl : l ≤ d) :
+    h+l ≤ 2*d := by omega
+
+/-- Sparse multiplication expansion, independent of evaluation strategy. -/
+theorem sparse_multiply {R : Type*} [CommRing R] (x a b c e : R) :
+    x*(a+b+c+e) = x*a+x*b+x*c+x*e := by ring
+
+/-- Offsets may be extracted from ordinary signed operands. -/
+theorem extracted_offsets (B x y : ℤ) :
+    x*y = B*(x+y-B)+(B-x)*(B-y) := by ring
+
 end NineJump.Unified
