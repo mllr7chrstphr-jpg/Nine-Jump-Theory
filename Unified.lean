@@ -388,4 +388,16 @@ theorem cached_factor_eval {R : Type*} [CommRing R] (a : R × R) (p : R) :
     descriptorJoin a (p,0) = (a.1*p,a.2*p) := by
   simp [descriptorJoin]
 
+/-- Updating the cached transform on append preserves sequential evaluation. -/
+theorem state_append {R : Type*} [CommRing R] (a b : R × R) :
+    (descriptorJoin a b).2 = a.2*b.1+b.2 := rfl
+
+/-- Two changes to the same position collapse into one net change. -/
+theorem state_edit_chain {R : Type*} [CommRing R] (r w a b c : R) :
+    (r+(b-a)*w)+(c-b)*w = r+(c-a)*w := by ring
+
+/-- Disjoint weighted edits commute. -/
+theorem state_edits_commute {R : Type*} [CommRing R] (r u v a b c d : R) :
+    (r+(b-a)*u)+(d-c)*v = (r+(d-c)*v)+(b-a)*u := by ring
+
 end NineJump.Unified
