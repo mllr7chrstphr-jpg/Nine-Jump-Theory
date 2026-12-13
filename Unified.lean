@@ -505,4 +505,40 @@ theorem record_affine_square_update {R : Type*} [CommRing R]
     a^2*(q+y^2-x^2)+2*a*b*(s+y-x)+b^2*n =
       a^2*q+2*a*b*s+b^2*n+(a*y+b)^2-(a*x+b)^2 := by ring
 
+/-- First moment of the entire transformed list, not merely a pair. -/
+theorem affine_list_sum (a b : ℤ) (xs : List ℤ) :
+    (xs.map (fun x => a*x+b)).sum =
+      a*xs.sum+b*(xs.length : ℤ) := by
+  induction xs with
+  | nil => simp
+  | cons x rest ih =>
+    simp only [List.map_cons, List.sum_cons, List.length_cons, Nat.cast_add, Nat.cast_one]
+    rw [ih]
+    ring
+
+/-- Second raw moment of the entire transformed list. -/
+theorem affine_list_square (a b : ℤ) (xs : List ℤ) :
+    (xs.map (fun x => (a*x+b)^2)).sum =
+      a^2*(xs.map (fun x => x^2)).sum+
+      2*a*b*xs.sum+b^2*(xs.length : ℤ) := by
+  induction xs with
+  | nil => simp
+  | cons x rest ih =>
+    simp only [List.map_cons, List.sum_cons, List.length_cons, Nat.cast_add, Nat.cast_one]
+    rw [ih]
+    ring
+
+/-- Exact cached summary query for an arbitrary finite integer list. -/
+def exactAffineSummary (a b : ℤ) (xs : List ℤ) : ℤ × ℤ :=
+  (a*xs.sum+b*(xs.length : ℤ),
+   a^2*(xs.map (fun x => x^2)).sum+
+      2*a*b*xs.sum+b^2*(xs.length : ℤ))
+
+theorem exact_affine_summary_correct (a b : ℤ) (xs : List ℤ) :
+    exactAffineSummary a b xs =
+      ((xs.map (fun x => a*x+b)).sum,
+       (xs.map (fun x => (a*x+b)^2)).sum) := by
+  unfold exactAffineSummary
+  rw [affine_list_sum, affine_list_square]
+
 end NineJump.Unified
