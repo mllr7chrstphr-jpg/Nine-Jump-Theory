@@ -491,4 +491,18 @@ theorem descriptor_bits_correct {R : Type*} [CommRing R]
     · exact h.symm
     · rw [descriptorRepeat, h]
 
+/-- Replacing one record updates the second moment by its squared difference. -/
+theorem record_square_update {R : Type*} [CommRing R] (s x y : R) :
+    (s+x^2)+(y^2-x^2) = s+y^2 := by ring
+
+/-- Two successive replacements collapse to the same net second moment. -/
+theorem record_square_chain {R : Type*} [CommRing R] (s x y z : R) :
+    (s+(y^2-x^2))+(z^2-y^2) = s+(z^2-x^2) := by ring
+
+/-- Affine summary after replacing a record agrees with direct recomputation. -/
+theorem record_affine_square_update {R : Type*} [CommRing R]
+    (a b s q n x y : R) :
+    a^2*(q+y^2-x^2)+2*a*b*(s+y-x)+b^2*n =
+      a^2*q+2*a*b*s+b^2*n+(a*y+b)^2-(a*x+b)^2 := by ring
+
 end NineJump.Unified
