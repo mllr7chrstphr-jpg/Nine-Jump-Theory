@@ -32,3 +32,6 @@ jobs:
 
       - name: Verify burst error theorem
         run: lake env lean Burst.lean
+
+      - name: Verify localization lemmas
+        run: lake env lean Localization.lean
