@@ -223,7 +223,7 @@ theorem signed_magnitude_bound (B C H L : ℕ)
   omega
 
 /-- A valid signed reduction trace accumulates the removed quotient.
-The terminal state may include individual +/- modulus corrections. -/
+The terminal state may include individual signed modulus corrections. -/
 inductive SignedTrace (d : ℤ) : ℤ → ℤ → ℤ → Prop
   | done (p : ℤ) : SignedTrace d p 0 p
   | step (p h next q r : ℤ) (hp : p = d*h+next)
@@ -263,5 +263,14 @@ theorem signed_stream_step (d c n q r l t s : ℤ)
   calc
     (d+c)*(d*q+r)+l = d*((d+c)*q+r)+(c*r+l) := by ring
     _ = _ := by rw [hs]; ring
+
+/-- A coefficient may be split into signed terms before folding. -/
+theorem coefficient_split {R : Type*} [CommRing R] (a b h l : R) :
+    (a-b)*h+l = a*h-b*h+l := by ring
+
+/-- Two consecutive radix digits can be folded in one operation. -/
+theorem two_digit_fold (d c h a b : ℤ) :
+    (d+c)*((d+c)*h+a)+b =
+      d*((d+2*c)*h+a)+(c*c*h+c*a+b) := by ring
 
 end NineJump.Unified
