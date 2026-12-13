@@ -1,0 +1,11 @@
+116,760 base/input cases; 1,050,840 folding-level comparisons; all passed.
+3.13.5 x86_64
+32 10 builtin=0.078 ms iterative=0.916 ms prefix=0.794 ms
+32 256 builtin=0.106 ms iterative=0.454 ms prefix=0.451 ms
+32 65536 builtin=0.093 ms iterative=0.333 ms prefix=0.343 ms
+256 10 builtin=0.115 ms iterative=8.580 ms prefix=6.982 ms
+256 256 builtin=0.094 ms iterative=3.657 ms prefix=3.210 ms
+256 65536 builtin=0.110 ms iterative=1.916 ms prefix=1.800 ms
+4096 10 builtin=0.663 ms iterative=560.726 ms prefix=458.152 ms
+4096 256 builtin=0.736 ms iterative=266.399 ms prefix=238.120 ms
+4096 65536 builtin=0.692 ms iterative=133.133 ms prefix=119.976 ms
