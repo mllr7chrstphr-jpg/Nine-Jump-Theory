@@ -400,4 +400,25 @@ theorem state_edit_chain {R : Type*} [CommRing R] (r w a b c : R) :
 theorem state_edits_commute {R : Type*} [CommRing R] (r u v a b c d : R) :
     (r+(b-a)*u)+(d-c)*v = (r+(d-c)*v)+(b-a)*u := by ring
 
+/-- Factor a uniform difference out of any finite list of positional weights. -/
+theorem uniform_weighted_change {R : Type*} [CommRing R] (d : R) (ws : List R) :
+    (ws.map (fun w => d*w)).sum = d*ws.sum := by
+  induction ws with
+  | nil => simp
+  | cons w rest ih =>
+    simp only [List.map_cons, List.sum_cons]
+    rw [ih]
+    ring
+
+/-- The net contribution of a range replacement is its difference, shifted by the suffix. -/
+theorem range_replacement {R : Type*} [CommRing R]
+    (prefix old new weight suffix : R) :
+    (prefix + new*weight + suffix) - (prefix + old*weight + suffix) =
+      (new-old)*weight := by ring
+
+/-- Geometric weights may be composed across adjacent ranges. -/
+theorem range_weights_join {R : Type*} [CommRing R]
+    (d g h p : R) :
+    d*(g*p+h) = (d*g)*p+d*h := by ring
+
 end NineJump.Unified
