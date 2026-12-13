@@ -291,4 +291,32 @@ theorem affine_compose {R : Type*} [CommRing R] (r p q g h a : R) :
 theorem weighted_reference {R : Type*} [CommRing R] (a x y p q : R) :
     p*(a+x)+q*(a+y) = a*(p+q)+p*x+q*y := by ring
 
+/-- A product of powers with a common base is one power of the exponent sum. -/
+theorem power_aggregation {R : Type*} [Monoid R] (a : R) (es : List ℕ) :
+    (es.map (fun e => a^e)).prod = a^es.sum := by
+  induction es with
+  | nil => simp
+  | cons e rest ih =>
+    simp only [List.map_cons, List.prod_cons, List.sum_cons]
+    rw [ih, pow_add]
+
+/-- Unequal factors with known base powers and residual factors can be grouped. -/
+theorem power_residual_pair {R : Type*} [CommMonoid R]
+    (a u v : R) (m n : ℕ) :
+    (a^m*u)*(a^n*v) = a^(m+n)*(u*v) := by
+  rw [pow_add]
+  ac_rfl
+
+/-- Weighted arithmetic-sequence aggregation over a ring. -/
+theorem arithmetic_weight_pair {R : Type*} [CommRing R]
+    (a d i j p q : R) :
+    p*(a+i*d)+q*(a+j*d) = a*(p+q)+d*(p*i+q*j) := by ring
+
+/-- Extend the affine Horner representation of a sequence by one term. -/
+theorem arithmetic_horner_step {R : Type*} [CommRing R]
+    (a d i B r g h : R) (he : r = a*g+d*h) :
+    B*r+(a+i*d) = a*(B*g+1)+d*(B*h+i) := by
+  rw [he]
+  ring
+
 end NineJump.Unified
