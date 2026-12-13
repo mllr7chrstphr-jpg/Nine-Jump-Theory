@@ -436,4 +436,14 @@ theorem affine_compose_update {R : Type*} [CommRing R] (a b c d x : R) :
 theorem nested_power_product {R : Type*} [Monoid R] (a : R) (m n : ℕ) :
     (a^m)^n = a^(m*n) := by rw [pow_mul]
 
+/-- Composed affine maps preserve first moments without materializing the array. -/
+theorem affine_sum_compose {R : Type*} [CommRing R] (a b c d s n : R) :
+    c*(a*s+b*n)+d*n = (c*a)*s+(c*b+d)*n := by ring
+
+/-- Composed affine maps preserve second raw moments. -/
+theorem affine_square_compose {R : Type*} [CommRing R]
+    (a b c d s q n : R) :
+    c^2*(a^2*q+2*a*b*s+b^2*n)+2*c*d*(a*s+b*n)+d^2*n =
+      (c*a)^2*q+2*(c*a)*(c*b+d)*s+(c*b+d)^2*n := by ring
+
 end NineJump.Unified
