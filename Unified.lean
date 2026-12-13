@@ -255,4 +255,13 @@ theorem signed_final_correction (d n : ℤ) (hd : 0 < d)
     (0 ≤ n+2*d ∧ n+2*d < d) ∨
     (0 ≤ n-d ∧ n-d < d) := by omega
 
+/-- Signed streaming quotient transport for one incoming radix digit. -/
+theorem signed_stream_step (d c n q r l t s : ℤ)
+    (hn : n = d*q+r) (hs : c*r+l = d*t+s) :
+    (d+c)*n+l = d*((d+c)*q+r+t)+s := by
+  rw [hn]
+  calc
+    (d+c)*(d*q+r)+l = d*((d+c)*q+r)+(c*r+l) := by ring
+    _ = _ := by rw [hs]; ring
+
 end NineJump.Unified
