@@ -19,8 +19,8 @@ theorem inverse_near_base (B n : ℕ) (h : 1 ≤ B) :
 theorem reconstruct_division (d q r : ℕ) (hd : 0 < d) (hr : r < d) :
     (d*q+r)/d = q ∧ (d*q+r)%d = r := by
   constructor
-  · rw [Nat.mul_comm d q, Nat.mul_add_div hd, Nat.div_eq_of_lt hr, Nat.add_zero]
-  · rw [Nat.mul_comm d q, Nat.mul_add_mod, Nat.mod_eq_of_lt hr]
+  · rw [Nat.mul_add_div hd, Nat.div_eq_of_lt hr, Nat.add_zero]
+  · rw [Nat.mul_add_mod, Nat.mod_eq_of_lt hr]
 
 /-- Incremental modular verification, expressed over integers to allow signed deltas. -/
 theorem residue_delta (n delta d : ℤ) :
@@ -54,5 +54,25 @@ theorem xor_reconstruction {R : Type*} [CommRing R] [CharP R 2] (a b c : R) :
   calc
     (a+b+c)+b+c = a+(2:R)*b+(2:R)*c := by ring
     _ = a := by rw [ht]; ring
+
+/-- Near-base multiplication of two signed offsets. -/
+theorem near_base_pair (B a b : ℤ) :
+    (B-a)*(B-b) = B*(B-a-b)+a*b := by ring
+
+/-- Reverse a fold with the quotient retained. -/
+theorem unfold_exact (B N : ℕ) (hB : 1 ≤ B) :
+    (B-1)*(N/B)+(N/B+N%B) = N := by
+  have h := near_base_multiply B (N/B) hB
+  have hd := Nat.mod_add_div N B
+  omega
+
+/-- Combining unreduced polynomial representatives preserves congruence. -/
+theorem combine_representatives {R : Type*} [CommRing R]
+    (a b g u v k : R) :
+    (a+g*u)*k+(b+g*v) = a*k+b+g*(u*k+v) := by ring
+
+/-- Carryless near-base arithmetic is addition in characteristic two. -/
+theorem char_two_near_base {R : Type*} [CommRing R] [CharP R 2]
+    (B n : R) : (B+1)*n = B*n+n := by ring
 
 end NineJump.Unified
