@@ -412,13 +412,28 @@ theorem uniform_weighted_change {R : Type*} [CommRing R] (d : R) (ws : List R) :
 
 /-- The net contribution of a range replacement is its difference, shifted by the suffix. -/
 theorem range_replacement {R : Type*} [CommRing R]
-    (prefix old new weight suffix : R) :
-    (prefix + new*weight + suffix) - (prefix + old*weight + suffix) =
+    (pre old new weight suffix : R) :
+    (pre + new*weight + suffix) - (pre + old*weight + suffix) =
       (new-old)*weight := by ring
 
 /-- Geometric weights may be composed across adjacent ranges. -/
 theorem range_weights_join {R : Type*} [CommRing R]
     (d g h p : R) :
     d*(g*p+h) = (d*g)*p+d*h := by ring
+
+/-- First and second raw moments under a scalar affine transformation. -/
+theorem affine_moment_pair {R : Type*} [CommRing R] (a b x y : R) :
+    (a*x+b)^2+(a*y+b)^2 =
+      a^2*(x^2+y^2)+2*a*b*(x+y)+2*b^2 := by ring
+
+theorem affine_weighted_update {R : Type*} [CommRing R] (a b x y w v : R) :
+    w*(a*x+b)+v*(a*y+b) = a*(w*x+v*y)+b*(w+v) := by ring
+
+theorem affine_compose_update {R : Type*} [CommRing R] (a b c d x : R) :
+    c*(a*x+b)+d = (c*a)*x+(c*b+d) := by ring
+
+/-- Distinguish a power of a power from a right-associated exponent tower. -/
+theorem nested_power_product {R : Type*} [Monoid R] (a : R) (m n : ℕ) :
+    (a^m)^n = a^(m*n) := by rw [pow_mul]
 
 end NineJump.Unified
