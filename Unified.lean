@@ -117,4 +117,71 @@ theorem streaming_step (d n q r l t s : ℕ)
 theorem signed_run (R : Type*) [CommRing R] (x a b : R) :
     x*(a-b) = x*a-x*b := by ring
 
+/-- Signed representatives give the same product modulo a positive modulus. -/
+theorem signed_mod_product (d a b : ℤ) :
+    ((d-a)*(d-b)) % d = (a*b) % d := by
+  have h : (d-a)*(d-b) = d*(d-a-b)+a*b := by ring
+  rw [h, Int.add_emod, Int.mul_emod]
+  simp
+
+/-- Near-base modular multiplication, without constructing the large product. -/
+theorem near_base_mod_product (d a b : ℤ) :
+    ((d+1-a)*(d+1-b)) % d = ((1-a)*(1-b)) % d := by
+  have h : (d+1-a)*(d+1-b) = d*(d+2-a-b)+(1-a)*(1-b) := by ring
+  rw [h, Int.add_emod, Int.mul_emod]
+  simp
+
+/-- Pure streaming division state transition: at most one subtraction. -/
+def streamStep (d : ℕ) (qr : ℕ × ℕ) (l : ℕ) : ℕ × ℕ :=
+  if d ≤ qr.2+l then ((d+1)*qr.1+qr.2+1, qr.2+l-d)
+  else ((d+1)*qr.1+qr.2, qr.2+l)
+
+/-- Evaluate a sequence of radix digits in Horner order. -/
+def streamValue (d : ℕ) (n : ℕ) (ls : List ℕ) : ℕ :=
+  match ls with
+  | [] => n
+  | l::rest => streamValue d ((d+1)*n+l) rest
+
+def streamDivide (d : ℕ) (qr : ℕ × ℕ) (ls : List ℕ) : ℕ × ℕ :=
+  match ls with
+  | [] => qr
+  | l::rest => streamDivide d (streamStep d qr l) rest
+
+/-- Inductive invariant for the entire list, starting from any valid state. -/
+theorem stream_invariant (d : ℕ) (ls : List ℕ) (n q r : ℕ)
+    (hn : n = d*q+r) (hr : r < d) (hl : ∀ l ∈ ls, l ≤ d) :
+    streamValue d n ls =
+      d*(streamDivide d (q,r) ls).1+(streamDivide d (q,r) ls).2 ∧
+      (streamDivide d (q,r) ls).2 < d := by
+  induction ls generalizing n q r with
+  | nil => exact ⟨hn, hr⟩
+  | cons l rest ih =>
+    have hd : l ≤ d := hl l (by simp)
+    have ht : ∀ x ∈ rest, x ≤ d := by
+      intro x hx
+      exact hl x (by simp [hx])
+    simp only [streamValue, streamDivide, streamStep, Prod.fst, Prod.snd]
+    split
+    · rename_i hc
+      have hs : r+l = d*1+(r+l-d) := by omega
+      exact ih ((d+1)*n+l) ((d+1)*q+r+1) (r+l-d)
+        (streaming_step d n q r l 1 (r+l-d) hn hs)
+        (streaming_fold_correction d r l hr hd hc) ht
+    · rename_i hc
+      have hs : r+l = d*0+(r+l) := by simp
+      have he := streaming_step d n q r l 0 (r+l) hn hs
+      simp only [add_zero] at he
+      exact ih ((d+1)*n+l) ((d+1)*q+r) (r+l) he (by omega) ht
+
+/-- Whole-list quotient and remainder correctness for a positive divisor. -/
+theorem stream_correct (d : ℕ) (ls : List ℕ) (hd : 0 < d)
+    (hl : ∀ l ∈ ls, l ≤ d) :
+    let qr := streamDivide d (0,0) ls
+    (streamValue d 0 ls)/d = qr.1 ∧
+    (streamValue d 0 ls)%d = qr.2 := by
+  dsimp only
+  have h := stream_invariant d ls 0 0 0 (by simp) hd hl
+  rw [h.1]
+  exact reconstruct_division d _ _ hd h.2
+
 end NineJump.Unified
