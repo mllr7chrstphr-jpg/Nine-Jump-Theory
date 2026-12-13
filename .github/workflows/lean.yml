@@ -29,3 +29,6 @@ jobs:
 
       - name: Verify modular block accumulation
         run: lake env lean Modular.lean
+
+      - name: Verify burst error theorem
+        run: lake env lean Burst.lean
