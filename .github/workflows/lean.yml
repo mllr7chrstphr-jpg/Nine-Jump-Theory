@@ -26,3 +26,6 @@ jobs:
 
       - name: Verify adaptive trace proofs
         run: lake env lean Adaptive.lean
+
+      - name: Verify modular block accumulation
+        run: lake env lean Modular.lean
