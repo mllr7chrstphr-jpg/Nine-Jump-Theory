@@ -273,4 +273,22 @@ theorem two_digit_fold (d c h a b : ℤ) :
     (d+c)*((d+c)*h+a)+b =
       d*((d+2*c)*h+a)+(c*c*h+c*a+b) := by ring
 
+/-- Reference aggregation for an arbitrary finite list of signed offsets. -/
+theorem reference_sum (a : ℤ) (xs : List ℤ) :
+    (xs.map (fun x => a+x)).sum = (xs.length : ℤ)*a+xs.sum := by
+  induction xs with
+  | nil => simp
+  | cons x rest ih =>
+    simp only [List.map_cons, List.sum_cons, List.length_cons, Nat.cast_add, Nat.cast_one]
+    rw [ih]
+    ring
+
+/-- Affine block composition underlying repeated-digit modular folding. -/
+theorem affine_compose {R : Type*} [CommRing R] (r p q g h a : R) :
+    (r*p+a*g)*q+a*h = r*(p*q)+a*(g*q+h) := by ring
+
+/-- Reference decomposition of a weighted sum of two terms. -/
+theorem weighted_reference {R : Type*} [CommRing R] (a x y p q : R) :
+    p*(a+x)+q*(a+y) = a*(p+q)+p*x+q*y := by ring
+
 end NineJump.Unified
