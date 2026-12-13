@@ -44,3 +44,6 @@ jobs:
 
       - name: Verify trace separation lemmas
         run: lake env lean TraceSplit.lean
+
+      - name: Verify unified arithmetic identities
+        run: lake env lean Unified.lean
