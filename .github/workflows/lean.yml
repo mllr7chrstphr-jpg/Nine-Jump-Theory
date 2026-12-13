@@ -38,3 +38,6 @@ jobs:
 
       - name: Verify hybrid correction lemmas
         run: lake env lean HybridCorrection.lean
+
+      - name: Verify triple correction algebra
+        run: lake env lean TripleCorrection.lean
