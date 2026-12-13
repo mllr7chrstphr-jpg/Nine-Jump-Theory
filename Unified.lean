@@ -95,4 +95,26 @@ theorem sparse_multiply {R : Type*} [CommRing R] (x a b c e : R) :
 theorem extracted_offsets (B x y : ℤ) :
     x*y = B*(x+y-B)+(B-x)*(B-y) := by ring
 
+/-- The incoming remainder plus a radix digit needs at most one subtraction. -/
+theorem streaming_fold_bound (d r l : ℕ) (hr : r < d) (hl : l ≤ d) :
+    r+l < 2*d := by omega
+
+/-- If the sum crosses the divisor, subtracting once produces a canonical remainder. -/
+theorem streaming_fold_correction (d r l : ℕ) (hr : r < d)
+    (hl : l ≤ d) (hc : d ≤ r+l) :
+    r+l-d < d := by omega
+
+/-- A streaming step extends a valid quotient/remainder decomposition. -/
+theorem streaming_step (d n q r l t s : ℕ)
+    (hn : n = d*q+r) (hs : r+l = d*t+s) :
+    (d+1)*n+l = d*((d+1)*q+r+t)+s := by
+  rw [hn]
+  calc
+    (d+1)*(d*q+r)+l = d*((d+1)*q+r)+(r+l) := by ring
+    _ = _ := by rw [hs]; ring
+
+/-- A run of consecutive binary ones is represented by two signed powers. -/
+theorem signed_run (R : Type*) [CommRing R] (x a b : R) :
+    x*(a-b) = x*a-x*b := by ring
+
 end NineJump.Unified
