@@ -35,3 +35,6 @@ jobs:
 
       - name: Verify localization lemmas
         run: lake env lean Localization.lean
+
+      - name: Verify hybrid correction lemmas
+        run: lake env lean HybridCorrection.lean
