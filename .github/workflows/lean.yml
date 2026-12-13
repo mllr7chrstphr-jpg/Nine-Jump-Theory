@@ -17,3 +17,6 @@ jobs:
         run: lake exe cache get
       - name: Verify Nine-Jump proofs
         run: lake build
+
+      - name: Verify generalized folding proofs
+        run: lake env lean Generalized.lean
