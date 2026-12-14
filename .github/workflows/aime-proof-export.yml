@@ -30,7 +30,33 @@ jobs:
           docker pull "$image"
           mkdir -p verification/wp74/export
           chmod a+w verification/wp74/export
-          docker run --rm -v "$PWD/verification/wp74:/work" -w /work "$image" frama-c -wp -wp-rte -wp-model Typed -wp-prover alt-ergo -wp-gen -wp-out /work/export -wp-print core63.c 2>&1 | tee verification/wp-export.log
+          # Capture the actual inputs passed by Why3 to the external solver.
+          # Do not modify proof tasks or return values.
+          cat > verification/wp74/export/Dockerfile <<'EOF'
+          ARG BASE
+          FROM ${BASE}
+          USER root
+          RUN apt-get update && apt-get install -y --no-install-recommends z3 && rm -rf /var/lib/apt/lists/* && mv /usr/bin/z3 /usr/bin/z3.real
+          COPY z3-wrapper /usr/bin/z3
+          RUN chmod 755 /usr/bin/z3
+          ARG ORIGINAL_USER
+          USER ${ORIGINAL_USER}
+          EOF
+          cat > verification/wp74/export/z3-wrapper <<'EOF'
+          #!/bin/sh
+          for arg in "$@"; do
+            case "$arg" in
+              *.smt2) if [ -f "$arg" ]; then
+                dest=$(mktemp /work/export/task-XXXXXXXX.smt2)
+                cp "$arg" "$dest" || exit 1
+              fi ;;
+            esac
+          done
+          exec /usr/bin/z3.real "$@"
+          EOF
+          original_user=$(docker image inspect --format '{{.Config.User}}' "$image")
+          docker build --build-arg BASE="$image" --build-arg ORIGINAL_USER="${original_user:-root}" -t aime-wp-export verification/wp74/export
+          docker run --rm -v "$PWD/verification/wp74:/work" -w /work aime-wp-export frama-c -wp -wp-rte -wp-model Typed -wp-prover z3 -wp-timeout 10 -wp-cache none -wp-out /work/export -wp-print core63.c 2>&1 | tee verification/wp-export.log
       - name: Inventory exact generated files without assuming logical equivalence
         run: |
           python3 - <<'PY'
@@ -48,7 +74,7 @@ jobs:
                   'warning':'Inventory only; matching file bytes are not a proof-context equivalence certificate.'}
           pathlib.Path('verification/wp-corpus.json').write_text(json.dumps(report,indent=2))
           print(json.dumps({k:v for k,v in report.items() if k!='inventory'},indent=2))
-          if not records: raise SystemExit('No generated files found')
+          if not any(r['path'].endswith('.smt2') for r in records): raise SystemExit('No actual SMT2 solver inputs captured')
           PY
       - uses: actions/upload-artifact@v4
         if: always()
