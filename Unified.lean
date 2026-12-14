@@ -664,4 +664,50 @@ theorem range_assign_length (xs ys : List ℤ) (lo hi : ℕ) (v : ℤ)
     omega
   next hc => contradiction
 
+/-- A streaming quotient digit computed using a near-radix offset
+preserves the division reconstruction invariant. -/
+theorem stream_digit_invariant (d c r digit q rem : ℤ)
+    (h : r*c+digit = q*d+rem) :
+    r*(d+c)+digit = (r+q)*d+rem := by
+  calc
+    r*(d+c)+digit = r*d+(r*c+digit) := by ring
+    _ = r*d+(q*d+rem) := by rw [h]
+    _ = (r+q)*d+rem := by ring
+
+/-- Appending a digit preserves the full streaming quotient invariant. -/
+theorem stream_accumulate_invariant (d base p q r digit qnext rnext : ℤ)
+    (h : p=q*d+r) (hs : r*base+digit=qnext*d+rnext) :
+    p*base+digit=(q*base+qnext)*d+rnext := by
+  calc
+    p*base+digit = (q*d+r)*base+digit := by rw [h]
+    _ = q*base*d+(r*base+digit) := by ring
+    _ = q*base*d+(qnext*d+rnext) := by rw [hs]
+    _ = (q*base+qnext)*d+rnext := by ring
+
+/-- A power divisible by the modulus remains divisible at every larger exponent.
+This is the saturation branch of prime-power modular tower evaluation. -/
+theorem tower_divisibility_saturation (a m k t : ℕ)
+    (h : m ∣ a^k) : m ∣ a^(k+t) := by
+  rw [pow_add]
+  obtain ⟨q,hq⟩ := h
+  exact ⟨q*a^t, by rw [hq]; ring⟩
+
+/-- Repeated uniform blocks can be combined without materializing either block. -/
+theorem positional_replicate_append (base v : ℤ) (m n : ℕ) :
+    positionalCompile base (List.replicate (m+n) v) =
+      descriptorRepeat (base,v) (m+n) := by
+  have hh (k : ℕ) : positionalCompile base (List.replicate k v) =
+      descriptorRepeat (base,v) k := by
+    induction k with
+    | zero => rfl
+    | succ k ih =>
+      simp only [List.replicate_succ, positionalCompile, ih]
+      have h₁ := descriptor_repeat_add (base,v) 1 k
+      have h₂ := descriptor_repeat_add (base,v) k 1
+      have he : descriptorRepeat (base,v) 1 = (base,v) := by
+        simp [descriptorRepeat, descriptorJoin]
+      rw [he] at h₁ h₂
+      rw [← h₁, Nat.add_comm]
+  exact hh (m+n)
+
 end NineJump.Unified
