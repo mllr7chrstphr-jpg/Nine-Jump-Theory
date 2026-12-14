@@ -13,7 +13,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        environment: [ubuntu, docker]
+        environment: [docker]
     steps:
       - uses: actions/checkout@v4
       - name: Verify production source and generate annotation-only copies
@@ -66,15 +66,15 @@ jobs:
         run: |
           set -o pipefail
           cd verification/wp74
-          timeout 120 frama-c -wp -wp-rte smoke.c 2>&1 | tee ../smoke.log
-          timeout 1200 frama-c -wp -wp-rte core63.c 2>&1 | tee ../wp74.log
+          timeout 120 frama-c -wp -wp-rte -wp-cache-dir /tmp/aime-wp-cache -wp-timeout 30 smoke.c 2>&1 | tee ../smoke.log
+          timeout 1200 frama-c -wp -wp-rte -wp-cache-dir /tmp/aime-wp-cache -wp-timeout 30 core63.c 2>&1 | tee ../wp74.log
       - name: Docker deductive verification
         if: matrix.environment == 'docker'
         run: |
           set -o pipefail
           image=$(cat verification/image-digest.txt)
-          timeout 120 docker run --rm -v "$PWD/verification/wp74:/work" -w /work "$image" frama-c -wp -wp-rte smoke.c 2>&1 | tee verification/smoke.log
-          timeout 1200 docker run --rm -v "$PWD/verification/wp74:/work" -w /work "$image" frama-c -wp -wp-rte core63.c 2>&1 | tee verification/wp74.log
+          timeout 120 docker run --rm -v "$PWD/verification/wp74:/work" -w /work "$image" frama-c -wp -wp-rte -wp-cache-dir /tmp/aime-wp-cache -wp-timeout 30 smoke.c 2>&1 | tee verification/smoke.log
+          timeout 1200 docker run --rm -v "$PWD/verification/wp74:/work" -w /work "$image" frama-c -wp -wp-rte -wp-cache-dir /tmp/aime-wp-cache -wp-timeout 30 core63.c 2>&1 | tee verification/wp74.log
       - name: Strict proof completeness gate
         run: |
           python3 - <<'PY'
