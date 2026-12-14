@@ -84,10 +84,10 @@ for name in ["core63.h","copy62.h","token62.h","core63.c"]:
         # The validated prefix is established in the first loop, then carried
         # across replay. Every assertion/invariant remains a WP proof goal.
         anchor="    i=4;off=0;\n    for(uint32_t j=0;j<count;++j) {"
-        s=insert(s,anchor,r"""    /*@ assert i==n && off==expected;
-          assert i == aim_in_cursor{Pre}(input,count);
-          assert off == aim_out_cursor{Pre}(input,count);
-          assert \forall integer t; 0 <= t < count ==>
+        s=insert(s,anchor,r"""    /*@ assert i==n && off==expected; */
+          /*@ assert i == aim_in_cursor{Pre}(input,count); */
+          /*@ assert off == aim_out_cursor{Pre}(input,count); */
+          /*@ assert \forall integer t; 0 <= t < count ==>
                     aim_checked{Pre}(input,t,n,expected);
         */""")
         s=s.replace(anchor,r"""    i=4;off=0;
@@ -104,12 +104,12 @@ for name in ["core63.h","copy62.h","token62.h","core63.c"]:
           loop variant count-j;
       */
     for(uint32_t j=0;j<count;++j) {""")
-        s=insert(s,"        memcpy(output+off,input+i,w);",r"""        /*@ assert 0 < w <= total;
-            assert i+w <= n && off+total <= expected;
-            assert output != \null;
-            assert \valid_read(input+(i..i+w-1));
-            assert \valid(output+(off..off+w-1));
-            assert \separated(input+(i..i+w-1),output+(off..off+w-1));
+        s=insert(s,"        memcpy(output+off,input+i,w);",r"""        /*@ assert 0 < w <= total; */
+            /*@ assert i+w <= n && off+total <= expected; */
+            /*@ assert output != \null; */
+            /*@ assert \valid_read(input+(i..i+w-1)); */
+            /*@ assert \valid(output+(off..off+w-1)); */
+            /*@ assert \separated(input+(i..i+w-1),output+(off..off+w-1));
         */""")
         s=s.replace("        while(filled<total) {",r"""        /*@ loop invariant w <= filled <= total;
               loop invariant 0 < w;
@@ -120,11 +120,11 @@ for name in ["core63.h","copy62.h","token62.h","core63.c"]:
               loop variant total-filled;
           */
         while(filled<total) {""")
-        s=insert(s,"            memcpy(output+off+filled,output+off,step);",r"""            /*@ assert 0 < step <= filled;
-                assert filled+step <= total;
-                assert \valid_read(output+(off..off+step-1));
-                assert \valid(output+(off+filled..off+filled+step-1));
-                assert \separated(output+(off..off+step-1),
+        s=insert(s,"            memcpy(output+off+filled,output+off,step);",r"""            /*@ assert 0 < step <= filled; */
+                /*@ assert filled+step <= total; */
+                /*@ assert \valid_read(output+(off..off+step-1)); */
+                /*@ assert \valid(output+(off+filled..off+filled+step-1)); */
+                /*@ assert \separated(output+(off..off+step-1),
                                   output+(off+filled..off+filled+step-1));
             */""")
     verify(name,s,orig)
