@@ -554,4 +554,29 @@ theorem list_moments_replace (xs : List ℤ) (x y : ℤ) :
       ((y::xs).sum, ((y::xs).map (fun z => z^2)).sum) := by
   apply Prod.ext <;> simp only [List.sum_cons, List.map_cons] <;> ring
 
+/-- Inductive numerical bound for the native signed 32-bit sum. -/
+theorem native_sum_step_bound (i s x : ℤ)
+    (hi : 0 ≤ i) (hn : i < 2147483647)
+    (hs₁ : -2147483648 * i ≤ s) (hs₂ : s ≤ 2147483647 * i)
+    (hx₁ : -2147483648 ≤ x) (hx₂ : x ≤ 2147483647) :
+    -2147483648 * (i+1) ≤ s+x ∧
+    s+x ≤ 2147483647 * (i+1) ∧
+    -9223372036854775808 ≤ s+x ∧ s+x ≤ 9223372036854775807 := by
+  omega
+
+/-- A codec copy step reads only already reconstructed bytes and fits the output. -/
+theorem codec_copy_step_bound (off have total m expected : ℕ)
+    (h₁ : off+total ≤ expected) (h₂ : 0 < have)
+    (h₃ : have < total) (h₄ : 0 < m)
+    (h₅ : m ≤ have) (h₆ : have+m ≤ total) :
+    off+m ≤ off+have ∧ off+have+m ≤ expected ∧ have < have+m := by
+  omega
+
+/-- A guarded descriptor length addition fits an unsigned 64-bit word. -/
+theorem descriptor_length_bound (a b : ℕ)
+    (hb : b ≤ 18446744073709551615)
+    (ha : a ≤ 18446744073709551615-b) :
+    a+b ≤ 18446744073709551615 := by
+  omega
+
 end NineJump.Unified
