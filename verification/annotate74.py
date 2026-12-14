@@ -41,18 +41,18 @@ for name in ["core63.h","copy62.h","token62.h","core63.c"]:
         */""")
         # Pure, recursively defined mathematical cursors; no axioms or assumed validation facts.
         s=insert(s,"int aim_core63_decode",r"""/*@
-          logic integer aim_word{L}(const uint8_t *p, integer i) =
+          logic integer aim_word{L}(uint8_t *p, integer i) =
             (integer)p[i] + 256*(integer)p[i+1] +
             65536*(integer)p[i+2] + 16777216*(integer)p[i+3];
-          logic integer aim_in_cursor{L}(const uint8_t *p, integer j) =
+          logic integer aim_in_cursor{L}(uint8_t *p, integer j) =
             j <= 0 ? 4 :
             aim_in_cursor(p,j-1) + 8 + aim_word(p,aim_in_cursor(p,j-1));
-          logic integer aim_out_cursor{L}(const uint8_t *p, integer j) =
+          logic integer aim_out_cursor{L}(uint8_t *p, integer j) =
             j <= 0 ? 0 :
             aim_out_cursor(p,j-1) +
               aim_word(p,aim_in_cursor(p,j-1)) *
               aim_word(p,aim_in_cursor(p,j-1)+4);
-          predicate aim_checked{L}(const uint8_t *p, integer j, integer n, integer e) =
+          predicate aim_checked{L}(uint8_t *p, integer j, integer n, integer e) =
             4 <= aim_in_cursor(p,j) &&
             aim_in_cursor(p,j)+8 <= n &&
             0 <= aim_out_cursor(p,j) <= e &&
