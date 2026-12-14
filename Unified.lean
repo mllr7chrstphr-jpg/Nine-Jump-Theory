@@ -745,4 +745,25 @@ theorem run_compile_correct (base : ℤ) (rs : List (ℤ × ℕ)) :
     simp only [Nat.zero_add] at h
     rw [h]
 
+/-- Natural-number specification of the native decoder copy step in copy62.h. -/
+def kernelCopyStep (filled total : ℕ) : ℕ :=
+  min filled (total-filled)
+
+/-- Under the loop invariant, the actual copy-step formula satisfies the
+previously verified codec copy bounds and either doubles or completes the token. -/
+theorem kernel_copy_step_correct (offset filled total expected : ℕ)
+    (hb : offset+total ≤ expected) (hp : 0 < filled) (ht : filled < total) :
+    let step := kernelCopyStep filled total
+    0 < step ∧ step ≤ filled ∧ filled+step ≤ total ∧
+      offset+step ≤ offset+filled ∧ offset+filled+step ≤ expected ∧
+      filled < filled+step ∧
+      (filled+step=total ∨ filled+step=2*filled) := by
+  dsimp [kernelCopyStep]
+  by_cases h : filled ≤ total-filled
+  · rw [min_eq_left h]
+    omega
+  · have h' : total-filled ≤ filled := by omega
+    rw [min_eq_right h']
+    omega
+
 end NineJump.Unified
