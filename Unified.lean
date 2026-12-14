@@ -710,4 +710,39 @@ theorem positional_replicate_append (base v : ℤ) (m n : ℕ) :
       rw [← h₁, Nat.add_comm]
   exact hh (m+n)
 
+/-- Exact positional compilation distributes over concatenation. -/
+theorem positional_compile_append (base : ℤ) (xs ys : List ℤ) :
+    positionalCompile base (xs ++ ys) =
+      descriptorJoin (positionalCompile base xs) (positionalCompile base ys) := by
+  induction xs with
+  | nil => simp [positionalCompile, descriptorJoin]
+  | cons x xs ih =>
+    simp only [List.cons_append, positionalCompile, ih]
+    rw [descriptor_assoc]
+
+/-- Replacing an interval changes the positional value by its weighted difference. -/
+theorem descriptor_replace_delta (p r old new suffixP suffixR : ℤ) :
+    (r*p+new)*suffixP+suffixR -
+      ((r*p+old)*suffixP+suffixR) = (new-old)*suffixP := by ring
+
+/-- A compressed sequence of constant runs. -/
+def runExpand : List (ℤ × ℕ) → List ℤ
+  | [] => []
+  | (v,n)::rs => List.replicate n v ++ runExpand rs
+
+def runCompile (base : ℤ) : List (ℤ × ℕ) → ℤ × ℤ
+  | [] => (1,0)
+  | (v,n)::rs => descriptorJoin (descriptorRepeat (base,v) n) (runCompile base rs)
+
+theorem run_compile_correct (base : ℤ) (rs : List (ℤ × ℕ)) :
+    runCompile base rs = positionalCompile base (runExpand rs) := by
+  induction rs with
+  | nil => rfl
+  | cons r rs ih =>
+    rcases r with ⟨v,n⟩
+    simp only [runCompile, runExpand, positional_compile_append, ih]
+    have h := positional_replicate_append base v 0 n
+    simp only [Nat.zero_add] at h
+    rw [h]
+
 end NineJump.Unified
