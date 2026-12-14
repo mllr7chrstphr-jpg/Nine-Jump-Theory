@@ -1,0 +1,43 @@
+name: AIM-E Proof Kernels and Routing
+on:
+  push:
+    branches: [research/aime-proof-acceleration]
+    paths: ['verification/proof_simd.cpp', 'verification/proof_route.py', '.github/workflows/aime-proof-kernels.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  simd:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile and validate exact comparison kernel
+        run: |
+          set -o pipefail
+          g++ --version
+          g++ -O3 -std=c++17 -Wall -Wextra -fno-lto verification/proof_simd.cpp -o proof_simd
+          ./proof_simd | tee simd-results.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: simd-results
+          path: simd-results.txt
+  routing:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install z3-solver==4.13.4.0
+      - name: Compare theory-specific routing with generic solving
+        run: |
+          set -o pipefail
+          python verification/proof_route.py | tee routing-results.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: routing-results
+          path: routing-results.json
