@@ -10,6 +10,10 @@ jobs:
   deductive-proof:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        environment: [ubuntu, docker]
     steps:
       - uses: actions/checkout@v4
       - name: Verify production source and generate annotation-only copies
@@ -23,22 +27,47 @@ jobs:
           EOF
           python3 annotate74.py
       - name: Pull official Frama-C Docker image
+        if: matrix.environment == 'docker'
         run: |
           docker pull framac/frama-c@sha256:2296220f5d51cd9842db1d83f0c84390298100bc4efeb1bcab6bad557866f124
           docker image inspect --format '{{index .RepoDigests 0}}' framac/frama-c@sha256:2296220f5d51cd9842db1d83f0c84390298100bc4efeb1bcab6bad557866f124 | tee verification/image-digest.txt
           docker run --rm framac/frama-c@sha256:2296220f5d51cd9842db1d83f0c84390298100bc4efeb1bcab6bad557866f124 frama-c -version
           docker run --rm framac/frama-c@sha256:2296220f5d51cd9842db1d83f0c84390298100bc4efeb1bcab6bad557866f124 frama-c -wp-help > verification/wp-help.txt
           cat verification/wp-help.txt
-      - name: Prove arithmetic helpers and decoder contracts
+      - name: Inspect Docker environment
+        if: matrix.environment == 'docker'
+        run: |
+          image=$(cat verification/image-digest.txt)
+          docker image inspect --format '{{json .Config}}' "$image"
+          docker run --rm --entrypoint /bin/sh "$image" -c 'echo "$PATH"; for x in frama-c why3 z3 alt-ergo opam; do command -v "$x" || true; done; find /opt /home /usr/local -type f \\( -name why3 -o -name z3 -o -name alt-ergo \\) 2>/dev/null || true' | tee verification/docker-diagnostics.txt
+      - name: Install Ubuntu verification packages
+        if: matrix.environment == 'ubuntu'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y frama-c-base why3 z3
+          dpkg-query -W frama-c-base why3 z3 | tee verification/versions.txt
+          frama-c -version
+          why3 config detect
+          why3 config list-provers
+      - name: Native Ubuntu deductive verification
+        if: matrix.environment == 'ubuntu'
+        run: |
+          set -o pipefail
+          cd verification/wp74
+          frama-c -wp -wp-rte -wp-prover z3 -wp-timeout 30 core63.c 2>&1 | tee ../wp74.log
+      - name: Docker deductive verification
+        if: matrix.environment == 'docker'
         run: |
           set -o pipefail
           image=$(cat verification/image-digest.txt)
           docker run --rm -v "$PWD/verification/wp74:/work" -w /work --entrypoint /bin/sh "$image" -c '
             set -eu
-            why3 config detect
+            if command -v why3 >/dev/null; then why3 config detect; fi
             frama-c -wp-why3-detect -wp-list-provers
-            frama-c -wp -wp-rte -wp-why3-detect -wp-prover z3,alt-ergo -wp-timeout 15 core63.c
+            frama-c -wp -wp-rte -wp-why3-detect -wp-prover z3 -wp-timeout 30 core63.c
           ' 2>&1 | tee verification/wp74.log
+      - name: Strict proof completeness gate
+        run: |
           python3 - <<'PY'
           import re
           from pathlib import Path
@@ -50,9 +79,11 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: wp74-evidence
+          name: wp74-evidence-${{ matrix.environment }}
           path: |
             verification/wp74/
             verification/wp74.log
             verification/image-digest.txt
             verification/wp-help.txt
+            verification/versions.txt
+            verification/docker-diagnostics.txt
