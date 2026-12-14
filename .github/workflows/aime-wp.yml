@@ -20,6 +20,12 @@ jobs:
           - environment: docker
             model: Typed
             solver: portfolio
+          - environment: docker
+            model: Bytes
+            solver: portfolio
+          - environment: docker
+            model: Region
+            solver: portfolio
     steps:
       - uses: actions/checkout@v4
       - name: Verify production source and generate annotation-only copies
