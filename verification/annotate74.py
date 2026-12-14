@@ -1,0 +1,77 @@
+#!/usr/bin/env python3
+"""Generate ACSL-annotated verification copies by inserting comments only."""
+from pathlib import Path
+import re
+base=Path(__file__).resolve().parent
+out=base/"wp74"
+out.mkdir(exist_ok=True)
+def insert(s, anchor, annotation):
+    assert s.count(anchor)==1, anchor
+    return s.replace(anchor,annotation+"\n"+anchor)
+def verify(name,s,orig):
+    def normalize(x):
+        return re.sub(r"\s+","",re.sub(r"/\*@[\s\S]*?\*/","",x))
+    assert normalize(s)==normalize(orig),name
+    (out/name).write_text(s)
+    print(name, "ACSL comments only; source preserved")
+for name in ["core63.h","copy62.h","token62.h","core63.c"]:
+    orig=(base/name).read_text()
+    s=orig
+    if name=="copy62.h":
+        s=insert(s,"static inline uint64_t aim_copy_step",r"""/*@ requires 0 < filled < total;
+            requires total <= 67108864;
+            assigns \nothing;
+            ensures 0 < \result <= filled;
+            ensures \result <= total-filled;
+            ensures \result == (filled < total-filled ? filled : total-filled);
+            ensures filled+\result == total || filled+\result == 2*filled;
+        */""")
+    if name=="token62.h":
+        s=insert(s,"static inline int aim_token_valid",r"""/*@ assigns \nothing;
+            ensures \result == 0 || \result == 1;
+            ensures \result != 0 <==>
+              (width > 0 && count > 0 && width <= input_remaining &&
+               (integer)width * count <= output_remaining);
+        */""")
+    if name=="core63.c":
+        s=insert(s,"static uint32_t read32",r"""/*@ requires \valid_read(p+(0..3));
+            assigns \nothing;
+            ensures \result == (integer)p[0]+256*(integer)p[1]+
+                  65536*(integer)p[2]+16777216*(integer)p[3];
+        */""")
+        s=insert(s,"int aim_core63_decode",r"""/*@ requires input == \null || n == 0 || \valid_read(input+(0..n-1));
+            requires output == \null || expected == 0 || \valid(output+(0..expected-1));
+            requires input == \null || output == \null || n == 0 || expected == 0 ||
+                     \separated(input+(0..n-1),output+(0..expected-1));
+            assigns output[0..expected-1];
+            ensures \result == 0 || \result == 1;
+            ensures \result == 1 && output != \null ==>
+                (\forall integer j; 0<=j<expected ==> output[j]==\old(output[j]));
+        */""")
+        s=s.replace("    for(uint32_t j=0;j<count;++j) {",r"""    /*@ loop invariant 0 <= j <= count;
+              loop invariant 4 <= i <= n;
+              loop invariant 0 <= off <= expected;
+              loop assigns j,i,off;
+              loop variant count-j;
+          */
+    for(uint32_t j=0;j<count;++j) {""",1)
+        # Replay annotations deliberately do not assume a validated-token witness.
+        # Unproved replay obligations are retained, not turned into axioms.
+        anchor="    i=4;off=0;\n    for(uint32_t j=0;j<count;++j) {"
+        s=insert(s,anchor,r"""    /*@ assert i==n && off==expected; */""")
+        s=s.replace(anchor,r"""    i=4;off=0;
+    /*@ loop invariant 0 <= j <= count;
+          loop invariant 4 <= i <= n;
+          loop invariant 0 <= off <= expected;
+          loop assigns j,i,off,output[0..expected-1];
+          loop variant count-j;
+      */
+    for(uint32_t j=0;j<count;++j) {""")
+        s=s.replace("        while(filled<total) {",r"""        /*@ loop invariant w <= filled <= total;
+              loop invariant 0 < w;
+              loop invariant off+total <= expected;
+              loop assigns filled,output[off..off+total-1];
+              loop variant total-filled;
+          */
+        while(filled<total) {""")
+    verify(name,s,orig)
