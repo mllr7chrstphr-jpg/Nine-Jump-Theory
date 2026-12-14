@@ -33,7 +33,12 @@ jobs:
         run: |
           set -o pipefail
           image=$(cat verification/image-digest.txt)
-          docker run --rm -v "$PWD/verification/wp74:/work" -w /work "$image" frama-c -wp -wp-rte -wp-prover z3 -wp-timeout 15 core63.c 2>&1 | tee verification/wp74.log
+          docker run --rm -v "$PWD/verification/wp74:/work" -w /work --entrypoint /bin/sh "$image" -c '
+            set -eu
+            why3 config detect
+            frama-c -wp-why3-detect -wp-list-provers
+            frama-c -wp -wp-rte -wp-why3-detect -wp-prover z3,alt-ergo -wp-timeout 15 core63.c
+          ' 2>&1 | tee verification/wp74.log
           python3 - <<'PY'
           import re
           from pathlib import Path
