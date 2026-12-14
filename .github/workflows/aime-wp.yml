@@ -15,6 +15,11 @@ jobs:
       matrix:
         environment: [docker]
         model: [Typed, Bytes]
+        solver: [default]
+        include:
+          - environment: docker
+            model: Typed
+            solver: portfolio
     steps:
       - uses: actions/checkout@v4
       - name: Verify production source and generate annotation-only copies
@@ -42,6 +47,24 @@ jobs:
           docker image inspect --format '{{json .Config}}' "$image"
           set -o pipefail
           docker run --rm "$image" /bin/sh -c 'echo "$PATH"; for x in frama-c why3 z3 alt-ergo opam; do command -v "$x" || true; done; opam list --installed' | tee verification/docker-diagnostics.txt
+      - name: Build complementary Z3 solver environment
+        if: matrix.solver == 'portfolio'
+        run: |
+          set -o pipefail
+          base=$(cat verification/image-digest.txt)
+          docker image inspect --format '{{.Config.User}}' "$base" > verification/base-user.txt
+          original_user=$(cat verification/base-user.txt)
+          # Extend only the verifier environment; retain the pinned base and its entrypoint.
+          docker build --build-arg BASE="$base" --build-arg ORIGINAL_USER="${original_user:-root}" -t aime-wp-portfolio - <<'EOF'
+          ARG BASE
+          FROM ${BASE}
+          ARG ORIGINAL_USER
+          USER root
+          RUN apt-get update && apt-get install -y --no-install-recommends z3 && rm -rf /var/lib/apt/lists/*
+          USER ${ORIGINAL_USER}
+          EOF
+          docker image inspect --format '{{.Id}}' aime-wp-portfolio | tee verification/portfolio-image-id.txt
+          docker run --rm aime-wp-portfolio /bin/sh -c 'set -e; z3 --version; why3 config detect; why3 config list-provers; frama-c -wp-list-provers' 2>&1 | tee verification/portfolio-provers.txt
       - name: Install Ubuntu verification packages
         if: matrix.environment == 'ubuntu'
         run: |
@@ -74,8 +97,13 @@ jobs:
         run: |
           set -o pipefail
           image=$(cat verification/image-digest.txt)
-          timeout 120 docker run --rm -v "$PWD/verification/wp74:/work" -w /work "$image" frama-c -wp -wp-rte -wp-model ${{ matrix.model }} -wp-cache-dir /tmp/aime-wp-cache -wp-timeout 30 smoke.c 2>&1 | tee verification/smoke.log
-          timeout 1200 docker run --rm -v "$PWD/verification/wp74:/work" -w /work "$image" frama-c -wp -wp-rte -wp-model ${{ matrix.model }} -wp-cache-dir /tmp/aime-wp-cache -wp-timeout 30 core63.c 2>&1 | tee verification/wp74.log
+          prover_args=()
+          if [ "${{ matrix.solver }}" = portfolio ]; then
+            image=aime-wp-portfolio
+            prover_args=(-wp-prover alt-ergo,z3)
+          fi
+          timeout 120 docker run --rm -v "$PWD/verification/wp74:/work" -w /work "$image" frama-c -wp -wp-rte -wp-model ${{ matrix.model }} -wp-cache-dir /tmp/aime-wp-cache -wp-timeout 30 "${prover_args[@]}" smoke.c 2>&1 | tee verification/smoke.log
+          timeout 1200 docker run --rm -v "$PWD/verification/wp74:/work" -w /work "$image" frama-c -wp -wp-rte -wp-model ${{ matrix.model }} -wp-cache-dir /tmp/aime-wp-cache -wp-timeout 30 "${prover_args[@]}" core63.c 2>&1 | tee verification/wp74.log
       - name: Strict proof completeness gate
         run: |
           python3 - <<'PY'
@@ -90,7 +118,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: wp74-evidence-${{ matrix.environment }}-${{ matrix.model }}
+          name: wp74-evidence-${{ matrix.environment }}-${{ matrix.model }}-${{ matrix.solver }}
           path: |
             verification/wp74/
             verification/wp74.log
@@ -99,3 +127,6 @@ jobs:
             verification/wp-help.txt
             verification/versions.txt
             verification/docker-diagnostics.txt
+            verification/base-user.txt
+            verification/portfolio-image-id.txt
+            verification/portfolio-provers.txt
