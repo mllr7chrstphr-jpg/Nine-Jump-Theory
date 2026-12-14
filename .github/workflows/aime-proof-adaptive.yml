@@ -1,0 +1,27 @@
+name: AIM-E Proof Adaptive Phase 3
+on:
+  push:
+    branches: [research/aime-proof-acceleration]
+    paths: ['verification/proof_adaptive.py', 'verification/proof_reduction.py', '.github/workflows/aime-proof-adaptive.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  adaptive:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install z3-solver==4.13.4.0
+      - name: Verify adaptive reuse against incremental baseline
+        run: |
+          set -o pipefail
+          python verification/proof_adaptive.py | tee proof-adaptive-results.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: proof-adaptive-phase3
+          path: proof-adaptive-results.json
