@@ -870,10 +870,10 @@ theorem decoder_count_bounds (ts : List DecoderToken) (h : decoderWellFormed ts)
 
 /-- Content-level extension invariant for a block-aligned prefix.
 The source byte at b has the same periodic index as the destination byte. -/
-theorem decoder_copy_content (payload prefix : Nat → Nat) (w a filled step : Nat)
+theorem decoder_copy_content (payload reconstructed : Nat → Nat) (w a filled step : Nat)
     (ha : filled=a*w) (hs : step ≤ filled)
-    (h : ∀ b < filled, prefix b = payload (b % w)) :
-    ∀ b < step, prefix b = payload ((filled+b)%w) := by
+    (h : ∀ b < filled, reconstructed b = payload (b % w)) :
+    ∀ b < step, reconstructed b = payload ((filled+b)%w) := by
   intro b hb
   rw [ha, periodic_copy_index]
   exact h b (lt_of_lt_of_le hb hs)
