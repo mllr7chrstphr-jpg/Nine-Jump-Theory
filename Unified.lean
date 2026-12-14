@@ -878,4 +878,35 @@ theorem decoder_copy_content (payload reconstructed : Nat → Nat) (w a filled s
   rw [ha, periodic_copy_index]
   exact h b (lt_of_lt_of_le hb hs)
 
+
+/-- A native reconstruction step preserves whole-block alignment, even
+in its final (possibly nondoubling) iteration. -/
+theorem decoder_copy_alignment (w a k filled total : Nat)
+    (hf : filled=a*w) (ht : total=k*w) :
+    ∃ next : Nat, filled+kernelCopyStep filled total=next*w := by
+  unfold kernelCopyStep
+  by_cases h : filled ≤ total-filled
+  · rw [min_eq_left h]
+    refine ⟨a+a, ?_⟩
+    rw [hf, Nat.add_mul]
+  · have h' : total-filled ≤ filled := by omega
+    rw [min_eq_right h']
+    by_cases hle : filled ≤ total
+    · refine ⟨k, ?_⟩
+      omega
+    · refine ⟨a, ?_⟩
+      omega
+
+/-- A bounded four-byte little-endian header is representable in uint32. -/
+theorem decoder_header_bound (a b c d : Nat)
+    (ha : a<256) (hb : b<256) (hc : c<256) (hd : d<256) :
+    a+256*b+65536*c+16777216*d < 4294967296 := by omega
+
+/-- Payload extraction consumes exactly a checked width and preserves the
+unconsumed suffix length. This models the parser's cursor advance. -/
+theorem decoder_payload_split (raw : List Nat) (w : Nat) (h : w ≤ raw.length) :
+    (raw.take w).length=w ∧ (raw.drop w).length=raw.length-w ∧
+    raw.take w ++ raw.drop w=raw := by
+  simp [List.length_take, min_eq_left h]
+
 end NineJump.Unified
