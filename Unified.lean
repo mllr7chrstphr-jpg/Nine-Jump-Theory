@@ -766,4 +766,24 @@ theorem kernel_copy_step_correct (offset filled total expected : ℕ)
     rw [min_eq_right h']
     omega
 
+/-- Division-free token validation is equivalent to the natural-number quotient test. -/
+theorem token_product_iff_division (w k o : ℕ) (hk : 0 < k) :
+    w*k ≤ o ↔ w ≤ o/k := by
+  exact (Nat.le_div_iff_mul_le hk).symm
+
+/-- A validated token preserves both cursor bounds and advances both cursors. -/
+theorem token_cursor_induction (i n off expected w k : ℕ)
+    (hi : i ≤ n) (ho : off ≤ expected)
+    (hw : 0 < w) (hk : 0 < k)
+    (hin : w ≤ n-i) (hout : w*k ≤ expected-off) :
+    i+w ≤ n ∧ off+w*k ≤ expected ∧ i < i+w ∧ off < off+w*k := by
+  have hp := Nat.mul_pos hw hk
+  omega
+
+/-- The validated token's periodic reconstruction is preserved by copying
+a prefix at a block-aligned destination. -/
+theorem periodic_copy_index (w a b : ℕ) :
+    (a*w+b) % w = b % w := by
+  simp [Nat.add_mod]
+
 end NineJump.Unified
