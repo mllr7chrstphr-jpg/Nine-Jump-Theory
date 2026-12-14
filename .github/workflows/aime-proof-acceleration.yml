@@ -1,0 +1,27 @@
+name: AIM-E Proof Acceleration Pilot
+on:
+  push:
+    branches: [research/aime-proof-acceleration]
+    paths: ['verification/proof_acceleration.py', '.github/workflows/aime-proof-acceleration.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  arithmetic-pilot:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install z3-solver==4.13.4.0
+      - name: Compare fresh and incremental proof contexts
+        run: |
+          set -o pipefail
+          python verification/proof_acceleration.py | tee proof-acceleration-results.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: proof-acceleration-pilot
+          path: proof-acceleration-results.json
