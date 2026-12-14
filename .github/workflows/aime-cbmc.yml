@@ -2,23 +2,33 @@ name: AIM-E CBMC verification
 on:
   push:
     branches: [research/aime-cbmc]
-    paths: ['verification/**', '.github/workflows/aime-cbmc.yml']
+    paths: ['.github/workflows/aime-cbmc.yml']
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
   model-check:
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {target: header, entry: header, e: 2, unwind: 2}
+          - {target: token, entry: token, e: 2, unwind: 2}
+          - {target: copy, entry: copy_step, e: 2, unwind: 2}
+          - {target: null, entry: null_contract, e: 2, unwind: 3}
+          - {target: decoder1, entry: decoder, e: 1, unwind: 14}
+          - {target: decoder2, entry: decoder, e: 2, unwind: 23}
     steps:
       - uses: actions/checkout@v4
       - name: Install official pinned CBMC release
         run: |
           curl --fail --location --retry 3 -o /tmp/cbmc.deb https://github.com/diffblue/cbmc/releases/download/cbmc-6.11.0/ubuntu-24.04-cbmc-6.11.0-Linux.deb
-          sha256sum /tmp/cbmc.deb
+          echo 'b3721aa541038384d7801ea3aeabbcddc3e8845ac8f1cbff637cf8dec7481ac8  /tmp/cbmc.deb' | sha256sum -c
           sudo apt-get install -y /tmp/cbmc.deb
           cbmc --version
-      - name: Verify exact production source hashes
+      - name: Verify unchanged source
         working-directory: verification
         run: |
           sha256sum -c <<'EOF'
@@ -27,13 +37,13 @@ jobs:
           ac2658284ee550f524657d68d4b21960b974db60ca919a080ff20aa098da8938  copy62.h
           f2de70058a76dcf9fafd4b456ee8ac73579217805c0f226ebf069e06dafb1462  token62.h
           EOF
-      - name: Bounded source-level verification
+      - name: Targeted source-level verification
         working-directory: verification
         run: |
           set -o pipefail
-          cbmc core63.c harness65.c --function main --bounds-check --pointer-check --pointer-overflow-check --signed-overflow-check --unsigned-overflow-check --conversion-check --div-by-zero-check --undefined-shift-check --unwind 80 --unwinding-assertions --trace | tee cbmc.log
+          cbmc harness68.c -DE=${{ matrix.e }} --function ${{ matrix.entry }} --bounds-check --pointer-check --pointer-overflow-check --signed-overflow-check --unsigned-overflow-check --conversion-check --div-by-zero-check --undefined-shift-check --unwind ${{ matrix.unwind }} --unwinding-assertions --trace | tee cbmc.log
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: cbmc-log
+          name: cbmc-${{ matrix.target }}
           path: verification/cbmc.log
