@@ -39,6 +39,19 @@ for name in ["core63.h","copy62.h","token62.h","core63.c"]:
             ensures \result == (integer)p[0]+256*(integer)p[1]+
                   65536*(integer)p[2]+16777216*(integer)p[3];
         */""")
+        # Isolate bitwise-to-arithmetic conversion in the actual header reader.
+        # Each assertion is checked; the existing arithmetic postcondition stays intact.
+        read_return="    return (uint32_t)p[0] | ((uint32_t)p[1]<<8) | ((uint32_t)p[2]<<16) | ((uint32_t)p[3]<<24);"
+        s=insert(s,read_return,r"""    /*@ assert ((uint32_t)p[1]<<8) == 256*(integer)p[1]; */
+    /*@ assert ((uint32_t)p[2]<<16) == 65536*(integer)p[2]; */
+    /*@ assert ((uint32_t)p[3]<<24) == 16777216*(integer)p[3]; */
+    /*@ assert ((uint32_t)p[0] | ((uint32_t)p[1]<<8)) ==
+                (integer)p[0]+256*(integer)p[1]; */
+    /*@ assert (((uint32_t)p[2]<<16) | ((uint32_t)p[3]<<24)) ==
+                65536*(integer)p[2]+16777216*(integer)p[3]; */
+    /*@ assert (((uint32_t)p[0] | ((uint32_t)p[1]<<8)) |
+                (((uint32_t)p[2]<<16) | ((uint32_t)p[3]<<24))) ==
+                (integer)p[0]+256*(integer)p[1]+65536*(integer)p[2]+16777216*(integer)p[3]; */""")
         # Pure, recursively defined mathematical cursors; no axioms or assumed validation facts.
         s=insert(s,"int aim_core63_decode",r"""/*@
           logic integer aim_word{L}(uint8_t *p, integer i) =
@@ -129,6 +142,8 @@ for name in ["core63.h","copy62.h","token62.h","core63.c"]:
           loop invariant 0 <= off <= expected;
           loop invariant i == aim_in_cursor{Pre}(input,j);
           loop invariant off == aim_out_cursor{Pre}(input,j);
+          loop invariant aim_in_cursor{Pre}(input,count) == n;
+          loop invariant aim_out_cursor{Pre}(input,count) == expected;
           loop invariant \forall integer t; 0 <= t < count ==>
                     aim_checked{Pre}(input,t,n,expected);
           loop invariant \forall integer t; 0 <= t < n ==>
