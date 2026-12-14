@@ -611,4 +611,57 @@ theorem kernel_eval_correct (e : KernelExpr) (x : ℤ) :
     kernelEval e x = x*(kernelReference e).1+(kernelReference e).2 := by
   simp only [kernelEval, kernel_compile_correct]
 
+/-- Positional evaluation, defined by direct recursion on bytes. -/
+def positionalValue (base : ℤ) : List ℤ → ℤ → ℤ
+  | [], acc => acc
+  | x::xs, acc => positionalValue base xs (acc*base+x)
+
+/-- Compile a byte list into its exact affine positional descriptor. -/
+def positionalCompile (base : ℤ) : List ℤ → ℤ × ℤ
+  | [] => (1,0)
+  | x::xs => descriptorJoin (base,x) (positionalCompile base xs)
+
+theorem positional_compile_correct (base : ℤ) (xs : List ℤ) (acc : ℤ) :
+    acc*(positionalCompile base xs).1+(positionalCompile base xs).2 =
+      positionalValue base xs acc := by
+  induction xs generalizing acc with
+  | nil => simp [positionalCompile, positionalValue]
+  | cons x xs ih =>
+    simp only [positionalCompile, positionalValue]
+    rw [descriptor_eval]
+    exact ih (acc*base+x)
+
+/-- Executable incremental summary with count and two raw moments. -/
+def momentKernel : List ℤ → ℕ × ℤ × ℤ
+  | [] => (0,0,0)
+  | x::xs =>
+    let (n,s,q) := momentKernel xs
+    (n+1,s+x,q+x^2)
+
+theorem moment_kernel_correct (xs : List ℤ) :
+    momentKernel xs = (xs.length,xs.sum,(xs.map (fun x => x^2)).sum) := by
+  induction xs with
+  | nil => rfl
+  | cons x xs ih =>
+    simp only [momentKernel, ih, List.length_cons, List.sum_cons, List.map_cons]
+    congr 2 <;> ring
+
+/-- A checked mathematical byte assignment, with half-open bounds. -/
+def rangeAssignKernel (xs : List ℤ) (lo hi : ℕ) (v : ℤ) : Option (List ℤ) :=
+  if lo ≤ hi ∧ hi ≤ xs.length ∧ 0 ≤ v ∧ v ≤ 255 then
+    some (xs.take lo ++ List.replicate (hi-lo) v ++ xs.drop hi)
+  else none
+
+theorem range_assign_length (xs ys : List ℤ) (lo hi : ℕ) (v : ℤ)
+    (h : rangeAssignKernel xs lo hi v = some ys) :
+    ys.length = xs.length := by
+  unfold rangeAssignKernel at h
+  split at h
+  next hc =>
+    have he := Option.some.inj h
+    rw [← he]
+    simp only [List.length_append, List.length_take, List.length_replicate, List.length_drop]
+    omega
+  next hc => contradiction
+
 end NineJump.Unified
