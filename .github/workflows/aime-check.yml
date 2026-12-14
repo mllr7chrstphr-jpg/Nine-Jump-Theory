@@ -1,0 +1,26 @@
+name: AIM-E Check v0.1
+on:
+  push:
+    branches: [research/aime-verify]
+    paths: ['verification/aime_check.py', 'verification/test_aime_check.py', '.github/workflows/aime-check.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  kernel:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Test exact certificate checking
+        run: |
+          set -o pipefail
+          python -m unittest discover -s verification -p test_aime_check.py -v 2>&1 | tee checker-results.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: checker-results
+          path: checker-results.txt
