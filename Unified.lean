@@ -786,4 +786,96 @@ theorem periodic_copy_index (w a b : ℕ) :
     (a*w+b) % w = b % w := by
   simp [Nat.add_mod]
 
+
+/-- Abstract decoded token. Raw little-endian header parsing is a separate refinement. -/
+structure DecoderToken where
+  bytes : List Nat
+  count : Nat
+
+def decoderInputCost : List DecoderToken → Nat
+  | [] => 0
+  | t::ts => 8 + t.bytes.length + decoderInputCost ts
+
+def decoderOutputCost : List DecoderToken → Nat
+  | [] => 0
+  | t::ts => t.bytes.length * t.count + decoderOutputCost ts
+
+def decoderWellFormed : List DecoderToken → Prop
+  | [] => True
+  | t::ts => 0 < t.bytes.length ∧ 0 < t.count ∧ decoderWellFormed ts
+
+/-- Remaining budgets exclude the four-byte stream header. -/
+def decoderBudgetValid : List DecoderToken → Nat → Nat → Prop
+  | [], i, o => i=0 ∧ o=0
+  | t::ts, i, o =>
+    0 < t.bytes.length ∧ 0 < t.count ∧
+    8 + t.bytes.length ≤ i ∧ t.bytes.length * t.count ≤ o ∧
+    decoderBudgetValid ts (i-(8+t.bytes.length)) (o-t.bytes.length*t.count)
+
+/-- Complete abstract validation is equivalent to exact input/output costs
+and positivity of every decoded token, without any length bound. -/
+theorem decoder_budget_iff (ts : List DecoderToken) (i o : Nat) :
+    decoderBudgetValid ts i o ↔
+      i=decoderInputCost ts ∧ o=decoderOutputCost ts ∧ decoderWellFormed ts := by
+  induction ts generalizing i o with
+  | nil => simp [decoderBudgetValid, decoderInputCost, decoderOutputCost, decoderWellFormed]
+  | cons t ts ih =>
+    simp only [decoderBudgetValid, decoderInputCost, decoderOutputCost, decoderWellFormed, ih]
+    constructor
+    · rintro ⟨hw,hk,hi,ho,hi',ho',ht⟩
+      exact ⟨by omega, by omega, hw,hk,ht⟩
+    · rintro ⟨hi,ho,hw,hk,ht⟩
+      exact ⟨hw,hk,by omega,by omega,by omega,by omega,ht⟩
+
+def decoderRepeat (xs : List Nat) : Nat → List Nat
+  | 0 => []
+  | n+1 => xs ++ decoderRepeat xs n
+
+theorem decoder_repeat_length (xs : List Nat) (n : Nat) :
+    (decoderRepeat xs n).length = xs.length*n := by
+  induction n with
+  | zero => simp [decoderRepeat]
+  | succ n ih =>
+    simp [decoderRepeat, ih, Nat.mul_succ, Nat.add_comm]
+
+def decoderReplay : List DecoderToken → List Nat
+  | [] => []
+  | t::ts => decoderRepeat t.bytes t.count ++ decoderReplay ts
+
+theorem decoder_replay_length (ts : List DecoderToken) :
+    (decoderReplay ts).length = decoderOutputCost ts := by
+  induction ts with
+  | nil => rfl
+  | cons t ts ih =>
+    simp [decoderReplay, decoderOutputCost, decoder_repeat_length, ih]
+
+/-- Validation guarantees exact reconstructed length for arbitrary token lists. -/
+theorem decoder_validated_length (ts : List DecoderToken) (i o : Nat)
+    (h : decoderBudgetValid ts i o) : (decoderReplay ts).length = o := by
+  rw [decoder_replay_length]
+  exact ((decoder_budget_iff ts i o).mp h).2.1.symm
+
+/-- Every positive-width token costs at least nine encoded bytes and
+at least one output byte; this justifies the native early token-count checks. -/
+theorem decoder_count_bounds (ts : List DecoderToken) (h : decoderWellFormed ts) :
+    9*ts.length ≤ decoderInputCost ts ∧ ts.length ≤ decoderOutputCost ts := by
+  induction ts with
+  | nil => simp [decoderInputCost, decoderOutputCost]
+  | cons t ts ih =>
+    rcases h with ⟨hw,hk,ht⟩
+    obtain ⟨hi,ho⟩ := ih ht
+    have hp := Nat.mul_pos hw hk
+    simp only [List.length_cons, decoderInputCost, decoderOutputCost]
+    omega
+
+/-- Content-level extension invariant for a block-aligned prefix.
+The source byte at b has the same periodic index as the destination byte. -/
+theorem decoder_copy_content (payload prefix : Nat → Nat) (w a filled step : Nat)
+    (ha : filled=a*w) (hs : step ≤ filled)
+    (h : ∀ b < filled, prefix b = payload (b % w)) :
+    ∀ b < step, prefix b = payload ((filled+b)%w) := by
+  intro b hb
+  rw [ha, periodic_copy_index]
+  exact h b (lt_of_lt_of_le hb hs)
+
 end NineJump.Unified
