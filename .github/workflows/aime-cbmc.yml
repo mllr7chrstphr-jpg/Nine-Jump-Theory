@@ -1,0 +1,39 @@
+name: AIM-E CBMC verification
+on:
+  push:
+    branches: [research/aime-cbmc]
+    paths: ['verification/**', '.github/workflows/aime-cbmc.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  model-check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install official pinned CBMC release
+        run: |
+          curl --fail --location --retry 3 -o /tmp/cbmc.deb https://github.com/diffblue/cbmc/releases/download/cbmc-6.11.0/ubuntu-24.04-cbmc-6.11.0-Linux.deb
+          sha256sum /tmp/cbmc.deb
+          sudo apt-get install -y /tmp/cbmc.deb
+          cbmc --version
+      - name: Verify exact production source hashes
+        working-directory: verification
+        run: |
+          sha256sum -c <<'EOF'
+          badd51a21259fe53f692fab9f28351440f0c1f1670c5b0f29d41280468e1a072  core63.c
+          a2bf2d97c8741206a433d24784397f25be788ca04d18448da29638fefe805f24  core63.h
+          ac2658284ee550f524657d68d4b21960b974db60ca919a080ff20aa098da8938  copy62.h
+          f2de70058a76dcf9fafd4b456ee8ac73579217805c0f226ebf069e06dafb1462  token62.h
+          EOF
+      - name: Bounded source-level verification
+        working-directory: verification
+        run: |
+          set -o pipefail
+          cbmc core63.c harness65.c --function main --bounds-check --pointer-check --pointer-overflow-check --signed-overflow-check --unsigned-overflow-check --conversion-check --div-by-zero-check --undefined-shift-check --unwind 80 --unwinding-assertions --trace | tee cbmc.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: cbmc-log
+          path: verification/cbmc.log
