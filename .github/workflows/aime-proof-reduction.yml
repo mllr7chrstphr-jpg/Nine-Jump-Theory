@@ -1,0 +1,27 @@
+name: AIM-E Proof Reduction Phase 2
+on:
+  push:
+    branches: [research/aime-proof-acceleration]
+    paths: ['verification/proof_reduction.py', '.github/workflows/aime-proof-reduction.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  reduction:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install z3-solver==4.13.4.0
+      - name: Certify equivalence and benchmark three strategies
+        run: |
+          set -o pipefail
+          python verification/proof_reduction.py | tee proof-reduction-results.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: proof-reduction-phase2
+          path: proof-reduction-results.json
