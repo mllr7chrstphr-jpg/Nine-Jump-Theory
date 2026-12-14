@@ -39,7 +39,8 @@ jobs:
         run: |
           image=$(cat verification/image-digest.txt)
           docker image inspect --format '{{json .Config}}' "$image"
-          docker run --rm --entrypoint /bin/sh "$image" -c 'echo "$PATH"; for x in frama-c why3 z3 alt-ergo opam; do command -v "$x" || true; done; find /opt /home /usr/local -type f \\( -name why3 -o -name z3 -o -name alt-ergo \\) 2>/dev/null || true' | tee verification/docker-diagnostics.txt
+          set -o pipefail
+          docker run --rm "$image" /bin/sh -c 'echo "$PATH"; for x in frama-c why3 z3 alt-ergo opam; do command -v "$x" || true; done; opam list --installed' | tee verification/docker-diagnostics.txt
       - name: Install Ubuntu verification packages
         if: matrix.environment == 'ubuntu'
         run: |
@@ -49,20 +50,26 @@ jobs:
           frama-c -version
           why3 config detect
           why3 config list-provers
+          frama-c -wp-help > verification/wp-help.txt
+          cat verification/wp-help.txt
       - name: Native Ubuntu deductive verification
         if: matrix.environment == 'ubuntu'
         run: |
           set -o pipefail
           cd verification/wp74
-          frama-c -wp -wp-rte -wp-prover z3 -wp-timeout 30 core63.c 2>&1 | tee ../wp74.log
+          args=()
+          if grep -q -- '-wp-timeout ' ../wp-help.txt; then args+=(-wp-timeout 30); fi
+          if grep -q -- '-wp-prover ' ../wp-help.txt; then args+=(-wp-prover z3); else echo 'WP prover selection unavailable'; exit 1; fi
+          timeout 1200 frama-c -wp -wp-rte "${args[@]}" core63.c 2>&1 | tee ../wp74.log
       - name: Docker deductive verification
         if: matrix.environment == 'docker'
         run: |
           set -o pipefail
           image=$(cat verification/image-digest.txt)
-          docker run --rm -v "$PWD/verification/wp74:/work" -w /work --entrypoint /bin/sh "$image" -c '
+          docker run --rm -v "$PWD/verification/wp74:/work" -w /work "$image" /bin/sh -c '
             set -eu
-            if command -v why3 >/dev/null; then why3 config detect; fi
+            command -v why3
+            why3 config detect
             frama-c -wp-why3-detect -wp-list-provers
             frama-c -wp -wp-rte -wp-why3-detect -wp-prover z3 -wp-timeout 30 core63.c
           ' 2>&1 | tee verification/wp74.log
