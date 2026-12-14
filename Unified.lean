@@ -541,4 +541,17 @@ theorem exact_affine_summary_correct (a b : ℤ) (xs : List ℤ) :
   unfold exactAffineSummary
   rw [affine_list_sum, affine_list_square]
 
+/-- Exact raw moments are additive across disjoint record lists. -/
+theorem list_moments_append (xs ys : List ℤ) :
+    ((xs ++ ys).sum, ((xs ++ ys).map (fun x => x^2)).sum) =
+      (xs.sum + ys.sum, (xs.map (fun x => x^2)).sum +
+        (ys.map (fun x => x^2)).sum) := by
+  simp [List.sum_append, List.map_append]
+
+/-- Removing one occurrence and inserting its replacement preserves the moment invariant. -/
+theorem list_moments_replace (xs : List ℤ) (x y : ℤ) :
+    ((x::xs).sum + y-x, ((x::xs).map (fun z => z^2)).sum+y^2-x^2) =
+      ((y::xs).sum, ((y::xs).map (fun z => z^2)).sum) := by
+  apply Prod.ext <;> simp only [List.sum_cons, List.map_cons] <;> ring
+
 end NineJump.Unified
