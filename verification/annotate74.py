@@ -39,6 +39,28 @@ for name in ["core63.h","copy62.h","token62.h","core63.c"]:
             ensures \result == (integer)p[0]+256*(integer)p[1]+
                   65536*(integer)p[2]+16777216*(integer)p[3];
         */""")
+        # Pure, recursively defined mathematical cursors; no axioms or assumed validation facts.
+        s=insert(s,"int aim_core63_decode",r"""/*@
+          logic integer aim_word{L}(const uint8_t *p, integer i) =
+            (integer)p[i] + 256*(integer)p[i+1] +
+            65536*(integer)p[i+2] + 16777216*(integer)p[i+3];
+          logic integer aim_in_cursor{L}(const uint8_t *p, integer j) =
+            j <= 0 ? 4 :
+            aim_in_cursor(p,j-1) + 8 + aim_word(p,aim_in_cursor(p,j-1));
+          logic integer aim_out_cursor{L}(const uint8_t *p, integer j) =
+            j <= 0 ? 0 :
+            aim_out_cursor(p,j-1) +
+              aim_word(p,aim_in_cursor(p,j-1)) *
+              aim_word(p,aim_in_cursor(p,j-1)+4);
+          predicate aim_checked{L}(const uint8_t *p, integer j, integer n, integer e) =
+            4 <= aim_in_cursor(p,j) &&
+            aim_in_cursor(p,j)+8 <= n &&
+            0 <= aim_out_cursor(p,j) <= e &&
+            0 < aim_word(p,aim_in_cursor(p,j)) &&
+            0 < aim_word(p,aim_in_cursor(p,j)+4) &&
+            aim_in_cursor(p,j+1) <= n &&
+            aim_out_cursor(p,j+1) <= e;
+        */""")
         s=insert(s,"int aim_core63_decode",r"""/*@ requires input == \null || n == 0 || \valid_read(input+(0..n-1));
             requires output == \null || expected == 0 || \valid(output+(0..expected-1));
             requires input == \null || output == \null || n == 0 || expected == 0 ||
@@ -51,27 +73,58 @@ for name in ["core63.h","copy62.h","token62.h","core63.c"]:
         s=s.replace("    for(uint32_t j=0;j<count;++j) {",r"""    /*@ loop invariant 0 <= j <= count;
               loop invariant 4 <= i <= n;
               loop invariant 0 <= off <= expected;
+              loop invariant i == aim_in_cursor{Pre}(input,j);
+              loop invariant off == aim_out_cursor{Pre}(input,j);
+              loop invariant \forall integer t; 0 <= t < j ==>
+                    aim_checked{Pre}(input,t,n,expected);
               loop assigns j,i,off;
               loop variant count-j;
           */
     for(uint32_t j=0;j<count;++j) {""",1)
-        # Replay annotations deliberately do not assume a validated-token witness.
-        # Unproved replay obligations are retained, not turned into axioms.
+        # The validated prefix is established in the first loop, then carried
+        # across replay. Every assertion/invariant remains a WP proof goal.
         anchor="    i=4;off=0;\n    for(uint32_t j=0;j<count;++j) {"
-        s=insert(s,anchor,r"""    /*@ assert i==n && off==expected; */""")
+        s=insert(s,anchor,r"""    /*@ assert i==n && off==expected;
+          assert i == aim_in_cursor{Pre}(input,count);
+          assert off == aim_out_cursor{Pre}(input,count);
+          assert \forall integer t; 0 <= t < count ==>
+                    aim_checked{Pre}(input,t,n,expected);
+        */""")
         s=s.replace(anchor,r"""    i=4;off=0;
     /*@ loop invariant 0 <= j <= count;
           loop invariant 4 <= i <= n;
           loop invariant 0 <= off <= expected;
+          loop invariant i == aim_in_cursor{Pre}(input,j);
+          loop invariant off == aim_out_cursor{Pre}(input,j);
+          loop invariant \forall integer t; 0 <= t < count ==>
+                    aim_checked{Pre}(input,t,n,expected);
+          loop invariant \forall integer t; 0 <= t < n ==>
+                    input[t] == \at(input[t],Pre);
           loop assigns j,i,off,output[0..expected-1];
           loop variant count-j;
       */
     for(uint32_t j=0;j<count;++j) {""")
+        s=insert(s,"        memcpy(output+off,input+i,w);",r"""        /*@ assert 0 < w <= total;
+            assert i+w <= n && off+total <= expected;
+            assert output != \null;
+            assert \valid_read(input+(i..i+w-1));
+            assert \valid(output+(off..off+w-1));
+            assert \separated(input+(i..i+w-1),output+(off..off+w-1));
+        */""")
         s=s.replace("        while(filled<total) {",r"""        /*@ loop invariant w <= filled <= total;
               loop invariant 0 < w;
               loop invariant off+total <= expected;
+              loop invariant total <= 67108864;
+              loop invariant \valid(output+(off..off+total-1));
               loop assigns filled,output[off..off+total-1];
               loop variant total-filled;
           */
         while(filled<total) {""")
+        s=insert(s,"            memcpy(output+off+filled,output+off,step);",r"""            /*@ assert 0 < step <= filled;
+                assert filled+step <= total;
+                assert \valid_read(output+(off..off+step-1));
+                assert \valid(output+(off+filled..off+filled+step-1));
+                assert \separated(output+(off..off+step-1),
+                                  output+(off+filled..off+filled+step-1));
+            */""")
     verify(name,s,orig)
