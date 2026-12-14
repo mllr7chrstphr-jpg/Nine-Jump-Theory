@@ -50,38 +50,41 @@ jobs:
           frama-c -version
           why3 config detect
           why3 config list-provers
-          frama-c -wp-help > verification/wp-help.txt
+          frama-c -wp-help > verification/wp-help.txt 2>&1 || true
           cat verification/wp-help.txt
+      - name: Create minimal proof smoke test
+        run: |
+          cat > verification/wp74/smoke.c <<'EOF'
+          /*@ requires x < 1000;
+              assigns \nothing;
+              ensures \result == x + 1;
+          */
+          unsigned int smoke(unsigned int x) { return x + 1; }
+          EOF
       - name: Native Ubuntu deductive verification
         if: matrix.environment == 'ubuntu'
         run: |
           set -o pipefail
           cd verification/wp74
-          args=()
-          if grep -q -- '-wp-timeout ' ../wp-help.txt; then args+=(-wp-timeout 30); fi
-          if grep -q -- '-wp-prover ' ../wp-help.txt; then args+=(-wp-prover z3); else echo 'WP prover selection unavailable'; exit 1; fi
-          timeout 1200 frama-c -wp -wp-rte "${args[@]}" core63.c 2>&1 | tee ../wp74.log
+          timeout 120 frama-c -wp -wp-rte smoke.c 2>&1 | tee ../smoke.log
+          timeout 1200 frama-c -wp -wp-rte core63.c 2>&1 | tee ../wp74.log
       - name: Docker deductive verification
         if: matrix.environment == 'docker'
         run: |
           set -o pipefail
           image=$(cat verification/image-digest.txt)
-          docker run --rm -v "$PWD/verification/wp74:/work" -w /work "$image" /bin/sh -c '
-            set -eu
-            command -v why3
-            why3 config detect
-            frama-c -wp-why3-detect -wp-list-provers
-            frama-c -wp -wp-rte -wp-why3-detect -wp-prover z3 -wp-timeout 30 core63.c
-          ' 2>&1 | tee verification/wp74.log
+          timeout 120 docker run --rm -v "$PWD/verification/wp74:/work" -w /work "$image" frama-c -wp -wp-rte smoke.c 2>&1 | tee verification/smoke.log
+          timeout 1200 docker run --rm -v "$PWD/verification/wp74:/work" -w /work "$image" frama-c -wp -wp-rte core63.c 2>&1 | tee verification/wp74.log
       - name: Strict proof completeness gate
         run: |
           python3 - <<'PY'
           import re
           from pathlib import Path
-          s=Path('verification/wp74.log').read_text()
-          m=re.findall(r'Proved goals:\s*(\d+)\s*/\s*(\d+)',s)
-          if not m or any(int(a)!=int(b) or int(b)==0 for a,b in m):
-              raise SystemExit('Incomplete WP proof; consult full log')
+          for file in ['verification/smoke.log','verification/wp74.log']:
+            s=Path(file).read_text()
+            m=re.findall(r'Proved goals:\s*(\d+)\s*/\s*(\d+)',s)
+            if not m or any(int(a)!=int(b) or int(b)==0 for a,b in m):
+                raise SystemExit('Incomplete WP proof in '+file+'; consult full log')
           PY
       - uses: actions/upload-artifact@v4
         if: always()
@@ -90,6 +93,7 @@ jobs:
           path: |
             verification/wp74/
             verification/wp74.log
+            verification/smoke.log
             verification/image-digest.txt
             verification/wp-help.txt
             verification/versions.txt
