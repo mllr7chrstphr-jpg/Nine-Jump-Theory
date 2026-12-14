@@ -24,10 +24,11 @@ jobs:
           python3 annotate74.py
       - name: Pull official Frama-C Docker image
         run: |
-          docker pull framac/frama-c:dev
-          docker image inspect --format '{{index .RepoDigests 0}}' framac/frama-c:dev | tee verification/image-digest.txt
-          docker run --rm framac/frama-c:dev frama-c -version
-          docker run --rm framac/frama-c:dev frama-c -wp-detect
+          docker pull framac/frama-c@sha256:2296220f5d51cd9842db1d83f0c84390298100bc4efeb1bcab6bad557866f124
+          docker image inspect --format '{{index .RepoDigests 0}}' framac/frama-c@sha256:2296220f5d51cd9842db1d83f0c84390298100bc4efeb1bcab6bad557866f124 | tee verification/image-digest.txt
+          docker run --rm framac/frama-c@sha256:2296220f5d51cd9842db1d83f0c84390298100bc4efeb1bcab6bad557866f124 frama-c -version
+          docker run --rm framac/frama-c@sha256:2296220f5d51cd9842db1d83f0c84390298100bc4efeb1bcab6bad557866f124 frama-c -wp-help > verification/wp-help.txt
+          cat verification/wp-help.txt
       - name: Prove arithmetic helpers and decoder contracts
         run: |
           set -o pipefail
@@ -49,3 +50,4 @@ jobs:
             verification/wp74/
             verification/wp74.log
             verification/image-digest.txt
+            verification/wp-help.txt
