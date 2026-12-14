@@ -14,12 +14,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {target: header, entry: header, e: 2, unwind: 2}
-          - {target: token, entry: token, e: 2, unwind: 2}
-          - {target: copy, entry: copy_step, e: 2, unwind: 2}
-          - {target: null, entry: null_contract, e: 2, unwind: 3}
-          - {target: decoder1, entry: decoder, e: 1, unwind: 14}
-          - {target: decoder2, entry: decoder, e: 2, unwind: 23}
+          - {target: token-product, entry: token_product, e: 2, unwind: 2, extra: ""}
+          - {target: decoder2, entry: decoder, e: 2, unwind: 3, extra: "--unwindset decoder.0:23,decoder.1:5,decoder.2:5"}
+          - {target: decoder3, entry: decoder, e: 3, unwind: 4, extra: "--unwindset decoder.0:32,decoder.1:6,decoder.2:6"}
     steps:
       - uses: actions/checkout@v4
       - name: Install official pinned CBMC release
@@ -41,7 +38,7 @@ jobs:
         working-directory: verification
         run: |
           set -o pipefail
-          cbmc harness68.c -DE=${{ matrix.e }} --function ${{ matrix.entry }} --bounds-check --pointer-check --pointer-overflow-check --signed-overflow-check --unsigned-overflow-check --conversion-check --div-by-zero-check --undefined-shift-check --unwind ${{ matrix.unwind }} --unwinding-assertions --trace | tee cbmc.log
+          cbmc harness69.c --object-bits 12 -DE=${{ matrix.e }} --function ${{ matrix.entry }} --bounds-check --pointer-check --pointer-overflow-check --signed-overflow-check --unsigned-overflow-check --conversion-check --div-by-zero-check --undefined-shift-check --unwind ${{ matrix.unwind }} ${{ matrix.extra }} --unwinding-assertions --trace | tee cbmc.log
       - uses: actions/upload-artifact@v4
         if: always()
         with:
