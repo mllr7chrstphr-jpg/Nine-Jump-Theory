@@ -57,6 +57,11 @@ jobs:
           original_user=$(docker image inspect --format '{{.Config.User}}' "$image")
           docker build --build-arg BASE="$image" --build-arg ORIGINAL_USER="${original_user:-root}" -t aime-wp-export verification/wp74/export
           docker run --rm -v "$PWD/verification/wp74:/work" -w /work aime-wp-export frama-c -wp -wp-rte -wp-model Typed -wp-prover z3 -wp-timeout 10 -wp-cache none -wp-out /work/export -wp-print core63.c 2>&1 | tee verification/wp-export.log
+      - name: Restore runner access to captured proof tasks
+        if: always()
+        run: |
+          sudo chown -R "$(id -u):$(id -g)" verification/wp74/export
+          chmod -R u+rwX verification/wp74/export
       - name: Inventory exact generated files without assuming logical equivalence
         run: |
           python3 - <<'PY'
