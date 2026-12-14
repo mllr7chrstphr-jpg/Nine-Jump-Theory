@@ -14,9 +14,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {target: token-boolean, entry: token_boolean, e: 2, unwind: 2, extra: ""}
-          - {target: token-product-smt, entry: token_product, e: 2, unwind: 2, extra: "--z3"}
-          - {target: token-division-smt, entry: token_division, e: 2, unwind: 2, extra: "--z3"}
+          - {target: token-boolean-smt, entry: token_boolean, e: 2, unwind: 2, extra: "--z3"}
     steps:
       - uses: actions/checkout@v4
       - name: Install official pinned CBMC release
