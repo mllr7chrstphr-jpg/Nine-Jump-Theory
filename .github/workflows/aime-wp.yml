@@ -24,8 +24,8 @@ jobs:
             model: Bytes
             solver: portfolio
           - environment: docker
-            model: Region
-            solver: portfolio
+            model: Typed
+            solver: split
     steps:
       - uses: actions/checkout@v4
       - name: Verify production source and generate annotation-only copies
@@ -54,7 +54,7 @@ jobs:
           set -o pipefail
           docker run --rm "$image" /bin/sh -c 'echo "$PATH"; for x in frama-c why3 z3 alt-ergo opam; do command -v "$x" || true; done; opam list --installed' | tee verification/docker-diagnostics.txt
       - name: Build complementary Z3 solver environment
-        if: matrix.solver == 'portfolio'
+        if: matrix.solver != 'default'
         run: |
           set -o pipefail
           base=$(cat verification/image-digest.txt)
@@ -104,9 +104,12 @@ jobs:
           set -o pipefail
           image=$(cat verification/image-digest.txt)
           prover_args=()
-          if [ "${{ matrix.solver }}" = portfolio ]; then
+          if [ "${{ matrix.solver }}" != default ]; then
             image=aime-wp-portfolio
             prover_args=(-wp-prover alt-ergo,z3)
+          fi
+          if [ "${{ matrix.solver }}" = split ]; then
+            prover_args+=(-wp-split -wp-split-conj)
           fi
           timeout 120 docker run --rm -v "$PWD/verification/wp74:/work" -w /work "$image" frama-c -wp -wp-rte -wp-model ${{ matrix.model }} -wp-cache-dir /tmp/aime-wp-cache -wp-timeout 30 "${prover_args[@]}" smoke.c 2>&1 | tee verification/smoke.log
           timeout 1200 docker run --rm -v "$PWD/verification/wp74:/work" -w /work "$image" frama-c -wp -wp-rte -wp-model ${{ matrix.model }} -wp-cache-dir /tmp/aime-wp-cache -wp-timeout 30 "${prover_args[@]}" core63.c 2>&1 | tee verification/wp74.log
