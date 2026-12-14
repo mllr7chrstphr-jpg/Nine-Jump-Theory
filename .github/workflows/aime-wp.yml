@@ -1,0 +1,51 @@
+name: AIM-E Frama-C WP
+on:
+  push:
+    branches: [research/aime-cbmc]
+    paths: ['.github/workflows/aime-wp.yml', 'verification/annotate74.py']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  deductive-proof:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify production source and generate annotation-only copies
+        working-directory: verification
+        run: |
+          sha256sum -c <<'EOF'
+          badd51a21259fe53f692fab9f28351440f0c1f1670c5b0f29d41280468e1a072  core63.c
+          a2bf2d97c8741206a433d24784397f25be788ca04d18448da29638fefe805f24  core63.h
+          ac2658284ee550f524657d68d4b21960b974db60ca919a080ff20aa098da8938  copy62.h
+          f2de70058a76dcf9fafd4b456ee8ac73579217805c0f226ebf069e06dafb1462  token62.h
+          EOF
+          python3 annotate74.py
+      - name: Pull official Frama-C Docker image
+        run: |
+          docker pull framac/frama-c:dev
+          docker image inspect --format '{{index .RepoDigests 0}}' framac/frama-c:dev | tee verification/image-digest.txt
+          docker run --rm framac/frama-c:dev frama-c -version
+          docker run --rm framac/frama-c:dev frama-c -wp-detect
+      - name: Prove arithmetic helpers and decoder contracts
+        run: |
+          set -o pipefail
+          image=$(cat verification/image-digest.txt)
+          docker run --rm -v "$PWD/verification/wp74:/work" -w /work "$image" frama-c -wp -wp-rte -wp-prover z3 -wp-timeout 15 core63.c 2>&1 | tee verification/wp74.log
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+          s=Path('verification/wp74.log').read_text()
+          m=re.findall(r'Proved goals:\s*(\d+)\s*/\s*(\d+)',s)
+          if not m or any(int(a)!=int(b) or int(b)==0 for a,b in m):
+              raise SystemExit('Incomplete WP proof; consult full log')
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: wp74-evidence
+          path: |
+            verification/wp74/
+            verification/wp74.log
+            verification/image-digest.txt
