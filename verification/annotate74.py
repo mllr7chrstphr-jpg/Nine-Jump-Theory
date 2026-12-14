@@ -84,6 +84,33 @@ for name in ["core63.h","copy62.h","token62.h","core63.c"]:
               loop variant count-j;
           */
     for(uint32_t j=0;j<count;++j) {""",1)
+        # Explicit one-step facts: checked by WP, not introduced as axioms.
+        s=insert(s,"        i+=w; off+=(size_t)w*k;",r"""        /*@ assert i == aim_in_cursor{Pre}(input,j)+8; */
+        /*@ assert w == aim_word{Pre}(input,aim_in_cursor{Pre}(input,j)); */
+        /*@ assert k == aim_word{Pre}(input,aim_in_cursor{Pre}(input,j)+4); */
+        /*@ assert 0 < w && 0 < k; */
+        /*@ assert (integer)i+w <= n; */
+        /*@ assert (integer)off+(integer)w*k <= expected; */
+        /*@ assert aim_in_cursor{Pre}(input,j+1) == (integer)i+w; */
+        /*@ assert aim_out_cursor{Pre}(input,j+1) == (integer)off+(integer)w*k; */
+        /*@ assert aim_checked{Pre}(input,j,n,expected); */""")
+        # Add replay entry facts before the second pair of header reads.
+        replay_read="        uint32_t w=read32(input+i),k=read32(input+i+4);"
+        assert s.count(replay_read)==2
+        before,after=s.rsplit(replay_read,1)
+        s=before+r"""        /*@ assert aim_checked{Pre}(input,j,n,expected); */
+        /*@ assert i+8 <= n; */
+        /*@ assert \valid_read(input+(i..i+7)); */
+        /*@ assert \forall integer t; i <= t < i+8 ==> input[t]==\at(input[t],Pre); */
+"""+replay_read+after
+        replay_total="        size_t total=(size_t)w*k,filled=w;"
+        s=insert(s,replay_total,r"""        /*@ assert i == aim_in_cursor{Pre}(input,j)+8; */
+        /*@ assert w == aim_word{Pre}(input,aim_in_cursor{Pre}(input,j)); */
+        /*@ assert k == aim_word{Pre}(input,aim_in_cursor{Pre}(input,j)+4); */
+        /*@ assert 0 < w && 0 < k; */
+        /*@ assert (integer)i+w <= n; */
+        /*@ assert (integer)off+(integer)w*k <= expected; */""")
+
         # The validated prefix is established in the first loop, then carried
         # across replay. Every assertion/invariant remains a WP proof goal.
         anchor="    i=4;off=0;\n    for(uint32_t j=0;j<count;++j) {"
@@ -129,6 +156,12 @@ for name in ["core63.h","copy62.h","token62.h","core63.c"]:
               loop variant total-filled;
           */
         while(filled<total) {""")
+        # Preserve the immutable input explicitly through the inner copy loop.
+        s=s.replace("              loop invariant total <= 67108864;\n",r"""              loop invariant total <= 67108864;
+              loop invariant expected == 0 || \separated(input+(0..n-1),output+(0..expected-1));
+              loop invariant \forall integer t; 0 <= t < n ==> input[t] == \at(input[t],Pre);
+""")
+
         s=insert(s,"            memcpy(output+off+filled,output+off,step);",r"""            /*@ assert 0 < step <= filled; */
                 /*@ assert filled+step <= total; */
                 /*@ assert \valid_read(output+(off..off+step-1)); */
@@ -136,4 +169,7 @@ for name in ["core63.h","copy62.h","token62.h","core63.c"]:
                 /*@ assert \separated(output+(off..off+step-1),
                                   output+(off+filled..off+filled+step-1));
             */""")
+        s=insert(s,"    return 0;\n}",r"""    /*@ assert i == aim_in_cursor{Pre}(input,count); */
+    /*@ assert off == aim_out_cursor{Pre}(input,count); */
+    /*@ assert i == n && off == expected; */""")
     verify(name,s,orig)
