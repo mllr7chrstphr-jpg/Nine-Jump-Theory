@@ -565,11 +565,11 @@ theorem native_sum_step_bound (i s x : ℤ)
   omega
 
 /-- A codec copy step reads only already reconstructed bytes and fits the output. -/
-theorem codec_copy_step_bound (off have total m expected : ℕ)
-    (h₁ : off+total ≤ expected) (h₂ : 0 < have)
-    (h₃ : have < total) (h₄ : 0 < m)
-    (h₅ : m ≤ have) (h₆ : have+m ≤ total) :
-    off+m ≤ off+have ∧ off+have+m ≤ expected ∧ have < have+m := by
+theorem codec_copy_step_bound (off filled total m expected : ℕ)
+    (h₁ : off+total ≤ expected) (h₂ : 0 < filled)
+    (h₃ : filled < total) (h₄ : 0 < m)
+    (h₅ : m ≤ filled) (h₆ : filled+m ≤ total) :
+    off+m ≤ off+filled ∧ off+filled+m ≤ expected ∧ filled < filled+m := by
   omega
 
 /-- A guarded descriptor length addition fits an unsigned 64-bit word. -/
@@ -578,5 +578,37 @@ theorem descriptor_length_bound (a b : ℕ)
     (ha : a ≤ 18446744073709551615-b) :
     a+b ≤ 18446744073709551615 := by
   omega
+
+/-- Executable exact affine expression language. -/
+inductive KernelExpr where
+  | leaf : ℤ → ℤ → KernelExpr
+  | seq : KernelExpr → KernelExpr → KernelExpr
+  | repeatBits : KernelExpr → List Bool → KernelExpr
+
+def kernelCompile : KernelExpr → ℤ × ℤ
+  | .leaf a b => (a,b)
+  | .seq u v => descriptorJoin (kernelCompile u) (kernelCompile v)
+  | .repeatBits u bs => descriptorBits (kernelCompile u) bs
+
+def kernelReference : KernelExpr → ℤ × ℤ
+  | .leaf a b => (a,b)
+  | .seq u v => descriptorJoin (kernelReference u) (kernelReference v)
+  | .repeatBits u bs => descriptorRepeat (kernelReference u) (descriptorBitValue bs)
+
+theorem kernel_compile_correct (e : KernelExpr) :
+    kernelCompile e = kernelReference e := by
+  induction e with
+  | leaf a b => rfl
+  | seq u v hu hv => simp only [kernelCompile, kernelReference, hu, hv]
+  | repeatBits u bs hu =>
+    simp only [kernelCompile, kernelReference, hu]
+    exact descriptor_bits_correct (kernelReference u) bs
+
+def kernelEval (e : KernelExpr) (x : ℤ) : ℤ :=
+  x*(kernelCompile e).1+(kernelCompile e).2
+
+theorem kernel_eval_correct (e : KernelExpr) (x : ℤ) :
+    kernelEval e x = x*(kernelReference e).1+(kernelReference e).2 := by
+  simp only [kernelEval, kernel_compile_correct]
 
 end NineJump.Unified
