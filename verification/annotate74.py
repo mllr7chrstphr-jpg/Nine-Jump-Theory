@@ -71,6 +71,9 @@ for name in ["core63.h","copy62.h","token62.h","core63.c"]:
                 (\forall integer j; 0<=j<expected ==> output[j]==\old(output[j]));
         */""")
         s=s.replace("    for(uint32_t j=0;j<count;++j) {",r"""    /*@ loop invariant 0 <= j <= count;
+              loop invariant count <= expected <= 67108864;
+              loop invariant input != \null && \valid_read(input+(0..n-1));
+              loop invariant expected == 0 || (output != \null && \valid(output+(0..expected-1)));
               loop invariant 4 <= i <= n;
               loop invariant 0 <= off <= expected;
               loop invariant i == aim_in_cursor{Pre}(input,j);
@@ -85,13 +88,16 @@ for name in ["core63.h","copy62.h","token62.h","core63.c"]:
         # across replay. Every assertion/invariant remains a WP proof goal.
         anchor="    i=4;off=0;\n    for(uint32_t j=0;j<count;++j) {"
         s=insert(s,anchor,r"""    /*@ assert i==n && off==expected; */
-          /*@ assert i == aim_in_cursor{Pre}(input,count); */
-          /*@ assert off == aim_out_cursor{Pre}(input,count); */
-          /*@ assert \forall integer t; 0 <= t < count ==>
-                    aim_checked{Pre}(input,t,n,expected);
-        */""")
+    /*@ assert i == aim_in_cursor{Pre}(input,count); */
+    /*@ assert off == aim_out_cursor{Pre}(input,count); */
+    /*@ assert \forall integer t; 0 <= t < count ==>
+                    aim_checked{Pre}(input,t,n,expected); */""")
         s=s.replace(anchor,r"""    i=4;off=0;
     /*@ loop invariant 0 <= j <= count;
+          loop invariant count <= expected <= 67108864;
+          loop invariant input != \null && \valid_read(input+(0..n-1));
+          loop invariant expected == 0 || (output != \null && \valid(output+(0..expected-1)));
+          loop invariant expected == 0 || \separated(input+(0..n-1),output+(0..expected-1));
           loop invariant 4 <= i <= n;
           loop invariant 0 <= off <= expected;
           loop invariant i == aim_in_cursor{Pre}(input,j);
@@ -115,6 +121,9 @@ for name in ["core63.h","copy62.h","token62.h","core63.c"]:
               loop invariant 0 < w;
               loop invariant off+total <= expected;
               loop invariant total <= 67108864;
+              loop invariant 0 <= off <= expected;
+              loop invariant output != \null;
+              loop invariant \valid(output+(0..expected-1));
               loop invariant \valid(output+(off..off+total-1));
               loop assigns filled,output[off..off+total-1];
               loop variant total-filled;
