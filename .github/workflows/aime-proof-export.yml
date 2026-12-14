@@ -1,0 +1,60 @@
+name: AIM-E Real WP Corpus Export
+on:
+  push:
+    branches: [research/aime-proof-acceleration]
+    paths: ['.github/workflows/aime-proof-export.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  export:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify frozen decoder and annotations
+        working-directory: verification
+        run: |
+          sha256sum -c <<'EOF'
+          badd51a21259fe53f692fab9f28351440f0c1f1670c5b0f29d41280468e1a072  core63.c
+          a2bf2d97c8741206a433d24784397f25be788ca04d18448da29638fefe805f24  core63.h
+          ac2658284ee550f524657d68d4b21960b974db60ca919a080ff20aa098da8938  copy62.h
+          f2de70058a76dcf9fafd4b456ee8ac73579217805c0f226ebf069e06dafb1462  token62.h
+          EOF
+          test "$(git hash-object annotate74.py)" = ab332036442ee8c4948b4114022da149b4d53409
+          python3 annotate74.py
+      - name: Export prover files with original memory model and runtime checks
+        run: |
+          set -o pipefail
+          image=framac/frama-c@sha256:2296220f5d51cd9842db1d83f0c84390298100bc4efeb1bcab6bad557866f124
+          docker pull "$image"
+          mkdir -p verification/wp74/export
+          chmod a+w verification/wp74/export
+          docker run --rm -v "$PWD/verification/wp74:/work" -w /work "$image" frama-c -wp -wp-rte -wp-model Typed -wp-prover alt-ergo -wp-gen -wp-out /work/export -wp-print core63.c 2>&1 | tee verification/wp-export.log
+      - name: Inventory exact generated files without assuming logical equivalence
+        run: |
+          python3 - <<'PY'
+          import hashlib,json,pathlib,collections
+          root=pathlib.Path('verification/wp74/export')
+          records=[]
+          for p in sorted(root.rglob('*')):
+              if p.is_file():
+                  b=p.read_bytes()
+                  records.append({'path':str(p.relative_to(root)),'bytes':len(b),'sha256':hashlib.sha256(b).hexdigest()})
+          groups=collections.defaultdict(list)
+          for r in records: groups[r['sha256']].append(r['path'])
+          report={'files':len(records),'extensions':dict(collections.Counter(pathlib.Path(r['path']).suffix for r in records)),
+                  'identical_byte_groups':[v for v in groups.values() if len(v)>1],'inventory':records,
+                  'warning':'Inventory only; matching file bytes are not a proof-context equivalence certificate.'}
+          pathlib.Path('verification/wp-corpus.json').write_text(json.dumps(report,indent=2))
+          print(json.dumps({k:v for k,v in report.items() if k!='inventory'},indent=2))
+          if not records: raise SystemExit('No generated files found')
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: real-wp-corpus
+          path: |
+            verification/wp74/export/
+            verification/wp-export.log
+            verification/wp-corpus.json
