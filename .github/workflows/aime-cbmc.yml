@@ -14,16 +14,17 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {target: token-product, entry: token_product, e: 2, unwind: 2, extra: ""}
-          - {target: decoder2, entry: decoder, e: 2, unwind: 3, extra: "--unwindset decoder.0:23,decoder.1:5,decoder.2:5"}
-          - {target: decoder3, entry: decoder, e: 3, unwind: 4, extra: "--unwindset decoder.0:32,decoder.1:6,decoder.2:6"}
+          - {target: token-boolean, entry: token_boolean, e: 2, unwind: 2, extra: ""}
+          - {target: token-product-smt, entry: token_product, e: 2, unwind: 2, extra: "--z3"}
+          - {target: token-division-smt, entry: token_division, e: 2, unwind: 2, extra: "--z3"}
     steps:
       - uses: actions/checkout@v4
       - name: Install official pinned CBMC release
         run: |
           curl --fail --location --retry 3 -o /tmp/cbmc.deb https://github.com/diffblue/cbmc/releases/download/cbmc-6.11.0/ubuntu-24.04-cbmc-6.11.0-Linux.deb
           echo 'b3721aa541038384d7801ea3aeabbcddc3e8845ac8f1cbff637cf8dec7481ac8  /tmp/cbmc.deb' | sha256sum -c
-          sudo apt-get install -y /tmp/cbmc.deb
+          sudo apt-get install -y /tmp/cbmc.deb z3
+          z3 --version
           cbmc --version
       - name: Verify unchanged source
         working-directory: verification
@@ -38,7 +39,7 @@ jobs:
         working-directory: verification
         run: |
           set -o pipefail
-          cbmc harness69.c --object-bits 12 -DE=${{ matrix.e }} --function ${{ matrix.entry }} --bounds-check --pointer-check --pointer-overflow-check --signed-overflow-check --unsigned-overflow-check --conversion-check --div-by-zero-check --undefined-shift-check --unwind ${{ matrix.unwind }} ${{ matrix.extra }} --unwinding-assertions --trace | tee cbmc.log
+          cbmc harness70.c --object-bits 12 -DE=${{ matrix.e }} --function ${{ matrix.entry }} --bounds-check --pointer-check --pointer-overflow-check --signed-overflow-check --unsigned-overflow-check --conversion-check --div-by-zero-check --undefined-shift-check --unwind ${{ matrix.unwind }} ${{ matrix.extra }} --unwinding-assertions --trace | tee cbmc.log
       - uses: actions/upload-artifact@v4
         if: always()
         with:
