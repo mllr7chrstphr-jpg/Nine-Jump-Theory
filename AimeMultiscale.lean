@@ -366,3 +366,43 @@ theorem nested_factor (a b c d e f g : ℚ) :
     a*b*c+a*b*d+a*e*f+a*e*g = a*(b*(c+d)+e*(f+g)) := by ring
 
 end AimeMultiscale
+
+namespace AimeMultiscale
+
+/-- Signed jump composition in any group. -/
+theorem signed_jump_compose {G : Type*} [Group G] (a : G) (j k : ℤ) :
+    a^j * a^k = a^(j+k) := by
+  rw [zpow_add]
+
+theorem signed_jump_cancel {G : Type*} [Group G] (a : G) (k : ℤ) :
+    a^k * a^(-k) = 1 := by
+  rw [zpow_add]
+  simp
+
+/-- Both directions of an invertible rational affine relationship. -/
+theorem affine_inverse_forward (a b x : ℚ) (ha : a ≠ 0) :
+    (a*x+b-b)/a = x := by
+  field_simp
+  <;> ring
+
+theorem affine_forward_inverse (a b y : ℚ) (ha : a ≠ 0) :
+    a*((y-b)/a)+b = y := by
+  field_simp
+  <;> ring
+
+/-- One retained quotient/remainder supplies the value, fold and difference. -/
+theorem shared_positional_relation (B q r s : ℚ) :
+    s*(B*q+r)-s*(q+r) = s*(B-1)*q := by ring
+
+/-- Shared forward projection and summed reverse linear contributions. -/
+theorem shared_reverse_linear (v u w g h : ℚ) :
+    v*u*g+v*w*h = v*(u*g+w*h) := by ring
+
+/-- Inclusion-exclusion for additive dependency costs, in indicator form. -/
+theorem shared_dependency_cost (a b : Bool) (c : ℚ) :
+    (if a || b then c else 0) =
+      (if a then c else 0)+(if b then c else 0)-
+      (if a && b then c else 0) := by
+  cases a <;> cases b <;> simp
+
+end AimeMultiscale
