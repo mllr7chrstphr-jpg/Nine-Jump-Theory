@@ -427,3 +427,30 @@ theorem overlap_upper_bound (w p h dw dp dh : ℚ)
     (w+dw)-(p+dp)-(h+dh) ≤ w+dw-p-h := by linarith
 
 end AimeMultiscale
+
+namespace AimeMultiscale
+
+/-- Additive work contribution of a node that is required at least once. -/
+def activeCost (r : ℕ) (c : ℚ) : ℚ := if r = 0 then 0 else c
+
+theorem activeCost_add_ref (r : ℕ) (c : ℚ) :
+    activeCost (r+1) c - activeCost r c = (if r = 0 then c else 0) := by
+  cases r <;> simp [activeCost]
+
+theorem activeCost_remove_ref (r : ℕ) (c : ℚ) :
+    activeCost r c - activeCost (r+1) c = (if r = 0 then -c else 0) := by
+  cases r <;> simp [activeCost]
+
+/-- Unchanged inputs to a pure binary operator imply unchanged output. -/
+theorem unchanged_binary {A B C : Type*} (f : A → B → C)
+    (x x' : A) (y y' : B) (hx : x' = x) (hy : y' = y) :
+    f x' y' = f x y := by rw [hx, hy]
+
+/-- Disjoint dependency sets have additive costs; pointwise indicator form. -/
+theorem disjoint_dependency_cost (a b : Bool) (c : ℚ)
+    (h : (a && b) = false) :
+    (if a || b then c else 0) =
+      (if a then c else 0)+(if b then c else 0) := by
+  cases a <;> cases b <;> simp_all
+
+end AimeMultiscale
