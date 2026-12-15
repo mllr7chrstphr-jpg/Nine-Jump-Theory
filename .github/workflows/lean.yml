@@ -65,3 +65,6 @@ jobs:
 
       - name: Verify token products and decoder cursor progression
         run: lake env lean AimeToken.lean
+
+      - name: Verify abstract multi-token decoder and transactional behavior
+        run: lake env lean AimeDecoder.lean
