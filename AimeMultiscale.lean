@@ -533,3 +533,25 @@ theorem recognition_threshold (p c h m : ℚ) (hd : 0 < c-h+m) :
   constructor <;> intro h₁ <;> nlinarith
 
 end AimeMultiscale
+
+namespace AimeMultiscale
+
+/-- Difference bounds suffice for a guaranteed positive gain. -/
+theorem decision_interval (w c wl wu cl cu : ℚ)
+    (hw₁ : wl ≤ w) (hw₂ : w ≤ wu) (hc₁ : cl ≤ c) (hc₂ : c ≤ cu) :
+    wl-cu ≤ w-c ∧ w-c ≤ wu-cl := by
+  constructor <;> linarith
+
+theorem positive_lower_decision (g lo : ℚ) (h : lo ≤ g) (hp : 0 < lo) :
+    0 < g := by linarith
+
+theorem nonpositive_upper_decision (g hi : ℚ) (h : g ≤ hi) (hp : hi ≤ 0) :
+    g ≤ 0 := by linarith
+
+/-- If all attainable gross gains are below the next total cost, deeper
+    investigation cannot justify a strictly positive net gain. -/
+theorem recognition_budget_stop (g hi spent next : ℚ)
+    (hg : g ≤ hi) (hs : hi ≤ spent+next) :
+    g-spent-next ≤ 0 := by linarith
+
+end AimeMultiscale
