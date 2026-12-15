@@ -312,3 +312,57 @@ theorem jump_compose (a x : ℚ) (j k : ℕ) :
   ring
 
 end AimeMultiscale
+
+namespace AimeMultiscale
+open scoped BigOperators
+
+/-- Translation by a whole number of blocks commutes with a ceiling jump. -/
+theorem ceil_translate (D q r : ℕ) (hD : 0 < D) :
+    NineJump.ceilDiv (q*D+r) D = q+NineJump.ceilDiv r D := by
+  have h (m : ℕ) :
+      NineJump.ceilDiv (q*D+r) D ≤ m ↔ q+NineJump.ceilDiv r D ≤ m := by
+    rw [NineJump.ceilDiv_le_iff _ _ _ hD]
+    constructor
+    · intro hm
+      have hqm : q ≤ m := by
+        by_contra hh
+        have ht := Nat.mul_lt_mul_of_pos_right (show m < q by omega) hD
+        omega
+      have he : m = q+(m-q) := by omega
+      have hmul : m*D = q*D+(m-q)*D := by
+        conv_lhs => rw [he]
+        rw [Nat.add_mul]
+      have hr : r ≤ (m-q)*D := by omega
+      have hc := (NineJump.ceilDiv_le_iff r D (m-q) hD).mpr hr
+      omega
+    · intro hm
+      have hc : NineJump.ceilDiv r D ≤ m-q := by omega
+      have hr := (NineJump.ceilDiv_le_iff r D (m-q) hD).mp hc
+      have he : m = q+(m-q) := by omega
+      have hmul : m*D = q*D+(m-q)*D := by
+        conv_lhs => rw [he]
+        rw [Nat.add_mul]
+      omega
+  exact le_antisymm ((h _).mpr (le_refl _)) ((h _).mp (le_refl _))
+
+/-- Exact aggregate ceiling formula for any finite family. -/
+theorem distributed_ceiling {I : Type*} [Fintype I]
+    (D : ℕ) (a : I → ℕ) (hD : 0 < D) :
+    NineJump.ceilDiv (∑ i, a i) D =
+      (∑ i, a i / D) + NineJump.ceilDiv (∑ i, a i % D) D := by
+  rw [distributed_decomposition D a]
+  rw [Nat.mul_comm D, ceil_translate _ _ _ hD]
+
+/-- Corrected merge preserves the represented integer. -/
+theorem merge_value (D q r u v : ℕ) :
+    D*(q+u+(r+v)/D)+(r+v)%D =
+      (D*q+r)+(D*u+v) := by
+  have h := Nat.mod_add_div (r+v) D
+  simp only [Nat.mul_add]
+  omega
+
+/-- Hierarchical factor extraction preserves the exact rational result. -/
+theorem nested_factor (a b c d e f g : ℚ) :
+    a*b*c+a*b*d+a*e*f+a*e*g = a*(b*(c+d)+e*(f+g)) := by ring
+
+end AimeMultiscale
