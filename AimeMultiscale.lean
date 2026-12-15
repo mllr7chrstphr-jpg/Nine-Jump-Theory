@@ -619,3 +619,39 @@ theorem byte_plane_dot (lo hi w : ℤ) :
     (lo+256*hi)*w = lo*w+256*(hi*w) := by ring
 
 end AimeMultiscale
+
+namespace AimeMultiscale
+
+/-- Combining two equal-score masses preserves normalized value aggregation.
+    Algebraic identity; no claim about floating-point rounding. -/
+theorem grouped_normalization_pair (p q v₁ v₂ v₃ : ℚ) :
+    (p*v₁+p*v₂+q*v₃)/(p+p+q) =
+    (p*(v₁+v₂)+q*v₃)/(2*p+q) := by
+  congr 1 <;> ring
+
+/-- A nonzero remainder requires exactly one increment in a positional jump. -/
+theorem positional_remainder_ceiling (n d q r : ℕ)
+    (hd : 0 < d) (hr : r < d) (hn : n = q*d+r) :
+    NineJump.ceilDiv n d = q + (if r = 0 then 0 else 1) := by
+  by_cases hz : r = 0
+  · subst r
+    have h₁ := NineJump.ceilDiv_le_iff n d q hd
+    have h₂ := NineJump.ceilDiv_le_iff n d (NineJump.ceilDiv n d) hd
+    simp only [if_pos rfl, add_zero]
+    have hu : NineJump.ceilDiv n d ≤ q := h₁.mpr (by omega)
+    have hl : n ≤ NineJump.ceilDiv n d * d := h₂.mp (le_refl _)
+    by_contra h
+    have ht : NineJump.ceilDiv n d < q := by omega
+    have hm := Nat.mul_lt_mul_of_pos_right ht hd
+    omega
+  · simp only [if_neg hz]
+    have h₁ := NineJump.ceilDiv_le_iff n d (q+1) hd
+    have h₂ := NineJump.ceilDiv_le_iff n d q hd
+    have hu : NineJump.ceilDiv n d ≤ q+1 := h₁.mpr (by rw [Nat.add_mul]; omega)
+    have hl : ¬ NineJump.ceilDiv n d ≤ q := by
+      intro h
+      have hh := h₂.mp h
+      omega
+    omega
+
+end AimeMultiscale
