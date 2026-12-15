@@ -1,0 +1,43 @@
+name: AIM-E Native Sanitizers
+on:
+  push:
+    branches: [research/aime-verify]
+    paths: ['verification/aime_sanitize.c', 'verification/core63.c', 'verification/core63.h', 'verification/copy62.h', 'verification/token62.h', '.github/workflows/aime-sanitize.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  sanitizer:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        optimization: ['-O0', '-O2']
+    steps:
+      - uses: actions/checkout@v4
+      - name: Confirm original source hashes
+        run: |
+          cd verification
+          sha256sum -c <<'EOF'
+          badd51a21259fe53f692fab9f28351440f0c1f1670c5b0f29d41280468e1a072  core63.c
+          a2bf2d97c8741206a433d24784397f25be788ca04d18448da29638fefe805f24  core63.h
+          ac2658284ee550f524657d68d4b21960b974db60ca919a080ff20aa098da8938  copy62.h
+          f2de70058a76dcf9fafd4b456ee8ac73579217805c0f226ebf069e06dafb1462  token62.h
+          EOF
+      - name: Compile instrumented executable
+        run: |
+          cc --version
+          cc -std=c11 ${{ matrix.optimization }} -g -Wall -Wextra -Werror -fno-omit-frame-pointer -fno-sanitize-recover=all -fsanitize=address,undefined -no-pie verification/core63.c verification/aime_sanitize.c -o aime-sanitize
+      - name: Exercise original native decoder
+        env:
+          ASAN_OPTIONS: detect_leaks=1:halt_on_error=1
+          UBSAN_OPTIONS: halt_on_error=1:print_stacktrace=1
+        run: |
+          set -o pipefail
+          ./aime-sanitize 2>&1 | tee sanitizer-results.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: sanitizer-${{ matrix.optimization }}
+          path: sanitizer-results.txt
