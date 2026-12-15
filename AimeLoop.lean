@@ -20,7 +20,7 @@ theorem loop_total (guard inv : S → Prop) (step : S → S) (rank : S → Nat)
     refine (measure rank).wf.induction (C := fun v => inv v → ∃ t, Runs guard step v t ∧ inv t ∧ ¬ guard t) u ?_
     intro v ih hv
     by_cases hg : guard v
-    · have hlt : (measure rank) (step v) v := decrease v hv hg
+    · have hlt : (measure rank).rel (step v) v := decrease v hv hg
       obtain ⟨t, hr, hi, hn⟩ := ih (step v) hlt (preserve v hv hg)
       exact ⟨t, Runs.next v t hg hr, hi, hn⟩
     · exact ⟨v, Runs.done v hg, hv, hg⟩
