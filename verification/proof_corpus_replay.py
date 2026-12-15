@@ -8,6 +8,26 @@ import json
 from pathlib import Path
 import subprocess
 import time
+from collections import Counter
+import re
+
+# Lex SMT-LIB comments, strings and quoted symbols before counting commands.
+TOKEN = re.compile(r';[^\n]*|"(?:[^"]|"")*"|\|[^|]*\||[()]|[^\s();"]+')
+ALLOWED = {"set-logic","set-option","set-info","declare-sort","define-sort","declare-fun","declare-const","define-fun","define-fun-rec","define-funs-rec","declare-datatype","declare-datatypes","assert","check-sat","check-sat-assuming","get-info","get-model","get-value","get-unsat-core","exit","push","pop","echo"}
+def commands(data):
+    depth=0; head=False; out=[]
+    for token in TOKEN.findall(data.decode("utf-8")):
+        if token.startswith(";"): continue
+        if token=="(":
+            if depth==0: head=True
+            depth+=1
+        elif token==")":
+            depth-=1
+            if depth<0: raise ValueError("unbalanced input")
+        elif head:
+            out.append(token); head=False
+    if depth: raise ValueError("unbalanced input")
+    return out
 
 def solve(executable, path, timeout):
     try:
@@ -27,8 +47,11 @@ def run(files, executable, timeout, reuse):
     for p,b in files:
         # Exact bytes, rather than a digest or a textual similarity score.
         # Exclude obvious external dependencies and multi-query inputs.
-        eligible=(b"(include" not in b and b"(load" not in b
-                  and b.count(b"(check-sat")==1)
+        try:
+            cmd=commands(b)
+            eligible=set(cmd)<=ALLOWED and sum(c in ("check-sat","check-sat-assuming") for c in cmd)==1
+        except (UnicodeError,ValueError):
+            eligible=False
         if not eligible:
             results[p.name]="unsupported_input";continue
         if reuse and b in cache:
@@ -70,6 +93,7 @@ def main():
         print(json.dumps({"round":rep,"tasks":len(files),
               "baseline_seconds":runs["baseline"]["seconds"],"reuse_seconds":runs["reuse"]["seconds"],
               "calls":{m:r["calls"] for m,r in runs.items()},"hits":runs["reuse"]["hits"],
+              "outcomes":{m:dict(Counter(r["verdicts"].values())) for m,r in runs.items()},
               "mismatches":len(mismatch),"conflicts":len(conflicts)}),flush=True)
     args.output.write_text(json.dumps(report,indent=2))
     if conflict:raise SystemExit("Contradictory solver verdicts")
