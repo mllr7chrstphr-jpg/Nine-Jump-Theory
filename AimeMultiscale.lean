@@ -454,3 +454,31 @@ theorem disjoint_dependency_cost (a b : Bool) (c : ℚ)
   cases a <;> cases b <;> simp_all
 
 end AimeMultiscale
+
+namespace AimeMultiscale
+open scoped BigOperators
+
+/-- Opposing changes preserve the input of any pure function. -/
+theorem cancel_before_eval {A : Type*} (f : ℚ → A) (x d : ℚ) :
+    f (x+d-d) = f x := by
+  congr 1
+  ring
+
+/-- Equal weights allow cancellation before weighted multiplication. -/
+theorem paired_delta (w x y d e : ℚ) :
+    w*(x+d)+w*(y+e) = (w*x+w*y)+w*(d+e) := by ring
+
+/-- An arbitrary finite zero-sum change leaves the aggregate unchanged. -/
+theorem zero_sum_change {I : Type*} [Fintype I]
+    (x d : I → ℚ) (h : ∑ i, d i = 0) :
+    (∑ i, (x i+d i)) = ∑ i, x i := by
+  rw [Finset.sum_add_distrib, h, add_zero]
+
+/-- A record move affects exactly the half-open interval between old and new values. -/
+theorem rank_move_up (a b q : ℕ) (h : a ≤ b) :
+    ((if b ≤ q then (1 : ℤ) else 0) -
+      (if a ≤ q then 1 else 0)) =
+      (if a ≤ q ∧ q < b then -1 else 0) := by
+  by_cases ha : a ≤ q <;> by_cases hb : b ≤ q <;> simp_all <;> omega
+
+end AimeMultiscale
