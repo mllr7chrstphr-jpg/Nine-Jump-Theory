@@ -213,3 +213,63 @@ theorem reciprocal_power_threshold (s e b : ℚ) (k : ℕ)
   exact div_le_iff₀ (pow_pos hb k)
 
 end AimeMultiscale
+
+namespace AimeMultiscale
+
+/-- Capping nonnegative factors preserves the capped product. -/
+theorem capped_mul (t a b : ℕ) :
+    min t (min t a * min t b) = min t (a*b) := by
+  by_cases ht : t = 0
+  · simp [ht]
+  by_cases ha : a = 0
+  · simp [ha]
+  by_cases hb : b = 0
+  · simp [hb]
+  have ht' : 1 ≤ t := by omega
+  have ha' : 1 ≤ a := by omega
+  have hb' : 1 ≤ b := by omega
+  have hmA : 1 ≤ min t a := le_min ht' ha'
+  have hmB : 1 ≤ min t b := le_min ht' hb'
+  by_cases hta : t ≤ a
+  · rw [min_eq_left hta]
+    have h1 : t ≤ t * min t b := by
+      simpa using Nat.mul_le_mul_left t hmB
+    have h2 : t ≤ a*b := by
+      calc
+        t ≤ a := hta
+        _ ≤ a*b := by simpa using Nat.mul_le_mul_left a hb'
+    rw [min_eq_left h1, min_eq_left h2]
+  · by_cases htb : t ≤ b
+    · rw [min_eq_left htb]
+      have h1 : t ≤ min t a * t := by
+        simpa using Nat.mul_le_mul_right t hmA
+      have h2 : t ≤ a*b := by
+        calc
+          t ≤ b := htb
+          _ ≤ a*b := by simpa using Nat.mul_le_mul_right b ha'
+      rw [min_eq_left h1, min_eq_left h2]
+    · rw [min_eq_right (by omega : a ≤ t), min_eq_right (by omega : b ≤ t)]
+
+/-- Reference recurrence for threshold-capped powers, not the native binary algorithm. -/
+def cappedPower (t b : ℕ) : ℕ → ℕ
+  | 0 => min t 1
+  | k+1 => min t (cappedPower t b k * min t b)
+
+theorem cappedPower_exact (t b k : ℕ) :
+    cappedPower t b k = min t (b^k) := by
+  induction k with
+  | zero => simp [cappedPower]
+  | succ k ih =>
+    rw [cappedPower, ih, capped_mul, pow_succ]
+
+theorem cappedPower_threshold (t b k : ℕ) :
+    cappedPower t b k = t ↔ t ≤ b^k := by
+  rw [cappedPower_exact]
+  constructor
+  · intro h
+    have hm := min_le_right t (b^k)
+    rw [h] at hm
+    exact hm
+  · exact min_eq_left
+
+end AimeMultiscale
