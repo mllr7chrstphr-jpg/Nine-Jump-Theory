@@ -46,7 +46,6 @@ class RewriteTests(unittest.TestCase):
 
     def test_vc_integration(self):
         pre=[[">=","x",0]]
-        body=[["assign","y",["+",["* ",2,"x"],0]]]
         body=[["assign","y",["+",["*",2,"x"],0]],["assign","y",["-",["+", "y","x"],"x"]]]
         post=[[">=","y",0]]
         raw=generate(V,pre,body,post)
