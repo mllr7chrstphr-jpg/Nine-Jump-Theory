@@ -376,7 +376,7 @@ theorem signed_jump_compose {G : Type*} [Group G] (a : G) (j k : ℤ) :
 
 theorem signed_jump_cancel {G : Type*} [Group G] (a : G) (k : ℤ) :
     a^k * a^(-k) = 1 := by
-  rw [zpow_add]
+  rw [← zpow_add]
   simp
 
 /-- Both directions of an invertible rational affine relationship. -/
