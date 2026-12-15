@@ -578,3 +578,28 @@ theorem translated_dot_term (x w : ℤ) :
     (x+128)*w-128*w = x*w := by ring
 
 end AimeMultiscale
+
+namespace AimeMultiscale
+
+/-- Fixed-denominator multiplication, used by the scaled graph executor. -/
+theorem scaled_graph_mul (a b d e : ℚ) (hd : d ≠ 0) (he : e ≠ 0) :
+    (a/d)*(b/e) = (a*b)/(d*e) := by
+  field_simp
+  <;> ring
+
+/-- Fixed-denominator addition via a shared multiple. -/
+theorem scaled_graph_add (a b d e m : ℚ) (hd : d ≠ 0) (he : e ≠ 0)
+    (hm : m ≠ 0) :
+    a/d+b/e = (a*(m/d)+b*(m/e))/m := by
+  field_simp
+  <;> ring
+
+/-- Rebase cached relative scores when the reference key changes. -/
+theorem relative_score_rebase (s oldAnchor newAnchor : ℤ) :
+    (s-oldAnchor)+(oldAnchor-newAnchor) = s-newAnchor := by ring
+
+/-- Changing one raw score does not affect another relative score when its anchor is fixed. -/
+theorem relative_score_local (s anchor delta : ℤ) :
+    (s+delta)-anchor = (s-anchor)+delta := by ring
+
+end AimeMultiscale
