@@ -59,3 +59,6 @@ jobs:
 
       - name: Verify total correctness loop rule
         run: lake env lean AimeLoop.lean
+
+      - name: Verify memory regions and repeated-pattern reconstruction
+        run: lake env lean AimeMemory.lean
