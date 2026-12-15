@@ -1,6 +1,7 @@
 """Restricted branching mathematical integer language, not C.
 Assignments use simultaneous expression substitution in a symbolic environment.
-Supports integer comparison branches. No loops, overflow, memory, or external calls.
+Supports integer comparison branches and annotated non-nested loops.
+No overflow, memory, or external calls.
 """
 from aime_ir import compile_problem, certify, verify
 
@@ -29,7 +30,7 @@ def generate(variables,pre,statements,post):
     compile_problem(variables,premises,[">=",0,0])
     obligations=[]
     budget=0
-    def execute(body,states,depth=0):
+    def execute(body,states,depth=0,in_loop=False):
         nonlocal budget
         if type(body) is not list or len(body)>12 or depth>6:
             raise ValueError("branch depth or body limit")
@@ -55,7 +56,37 @@ def generate(variables,pre,statements,post):
                     for condition,arm in ((guard,stmt[2]),(complement,stmt[3])):
                         extended=assumptions+[condition]
                         compile_problem(variables,extended,[">=",0,0])
-                        next_states.extend(execute(arm,[(dict(current),extended)],depth+1))
+                        next_states.extend(execute(arm,[(dict(current),extended)],depth+1,in_loop))
+                elif stmt[0]=="while" and len(stmt)==5 and not in_loop:
+                    # Havoc ALL variables at the loop head. Never carry old
+                    # assumptions into the arbitrary iteration or exit state.
+                    _,guard,invariants,variant,loop_body=stmt
+                    if type(invariants) is not list or not invariants or len(invariants)>32:
+                        raise ValueError("loop invariants required")
+                    for inv in invariants:
+                        goal=relation(inv,current)
+                        compile_problem(variables,assumptions,goal)
+                        obligations.append((list(assumptions),goal))
+                    head={v:v for v in variables}
+                    invs=[relation(inv,head) for inv in invariants]
+                    cond=relation(guard,head)
+                    active=invs+[cond]
+                    complement=[">" if cond[0]==">=" else ">=",cond[2],cond[1]]
+                    old_variant=substitute(variant,head)
+                    goal=[">=",old_variant,0]
+                    compile_problem(variables,active,goal)
+                    obligations.append((list(active),goal))
+                    for after,body_assumptions in execute(loop_body,[(head,active)],depth+1,True):
+                        for inv in invariants:
+                            goal=relation(inv,after)
+                            compile_problem(variables,body_assumptions,goal)
+                            obligations.append((list(body_assumptions),goal))
+                        goal=[">",old_variant,substitute(variant,after)]
+                        compile_problem(variables,body_assumptions,goal)
+                        obligations.append((list(body_assumptions),goal))
+                    # All loop variables are arbitrary at exit, subject only
+                    # to invariant and negated guard; sound but incomplete.
+                    next_states.append(({v:v for v in variables},invs+[complement]))
                 else:raise ValueError("unsupported statement")
             if len(next_states)>64:raise ValueError("path limit")
             states=next_states
