@@ -56,3 +56,6 @@ jobs:
 
       - name: Verify affine IR translation soundness
         run: lake env lean AimeIR.lean
+
+      - name: Verify total correctness loop rule
+        run: lake env lean AimeLoop.lean
