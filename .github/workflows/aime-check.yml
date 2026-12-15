@@ -2,7 +2,7 @@ name: AIM-E Check v0.1
 on:
   push:
     branches: [research/aime-verify]
-    paths: ['verification/aime_check.py', 'verification/test_aime_check.py', 'verification/aime_prover.py', 'verification/aime_ir.py', 'verification/aime_smt.py', 'verification/aime_solver.py', 'verification/test_aime_solver.py', 'verification/test_aime_smt.py', 'verification/test_aime_ir.py', 'verification/aime_bits.py', 'verification/test_aime_bits.py', 'verification/test_aime_prover.py', '.github/workflows/aime-check.yml']
+    paths: ['verification/aime_check.py', 'verification/test_aime_check.py', 'verification/aime_prover.py', 'verification/aime_ir.py', 'verification/aime_smt.py', 'verification/aime_solver.py', 'verification/aime_hybrid.py', 'verification/test_aime_hybrid.py', 'verification/test_aime_solver.py', 'verification/test_aime_smt.py', 'verification/test_aime_ir.py', 'verification/aime_bits.py', 'verification/test_aime_bits.py', 'verification/test_aime_prover.py', '.github/workflows/aime-check.yml']
   workflow_dispatch:
 permissions:
   contents: read
