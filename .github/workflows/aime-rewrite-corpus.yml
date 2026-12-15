@@ -1,0 +1,44 @@
+name: AIM-E Certified Rewrite Corpus
+on:
+  push:
+    branches: [research/aime-verify]
+    paths: ['verification/aime_rewrite.py','verification/rewrite_wp_corpus.py','.github/workflows/aime-rewrite-corpus.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  audit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          name: real-wp-corpus
+          run-id: 49422686015
+          github-token: ${{ github.token }}
+          path: corpus
+      - name: Check frozen corpus hashes
+        run: |
+          python - <<'PY'
+          import json,hashlib,pathlib
+          root=pathlib.Path('corpus/wp74/export')
+          m=json.loads(pathlib.Path('corpus/wp-corpus.json').read_text())
+          tasks=[r for r in m['inventory'] if r['path'].endswith('.smt2')]
+          assert len(tasks)==176
+          for r in tasks:
+              b=(root/r['path']).read_bytes()
+              assert len(b)==r['bytes'] and hashlib.sha256(b).hexdigest()==r['sha256']
+          assert len(list(root.glob('task-*.smt2')))==88
+          PY
+      - run: python -m pip install z3-solver==4.13.4.0
+      - run: python verification/rewrite_wp_corpus.py corpus/wp74/export
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: certified-rewrite-corpus
+          path: rewrite-corpus.json
