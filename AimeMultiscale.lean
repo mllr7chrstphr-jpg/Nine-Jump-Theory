@@ -501,3 +501,21 @@ theorem normalized_scale (a b c : ℚ) (hb : b ≠ 0) (hc : c ≠ 0) :
   <;> ring
 
 end AimeMultiscale
+
+namespace AimeMultiscale
+
+/-- Equal jump classes remain equal at every coarser divisible scale. -/
+theorem jump_equiv_coarsen (x y d e : ℕ) (hd : 0 < d) (he : 0 < e)
+    (h : NineJump.ceilDiv x d = NineJump.ceilDiv y d) :
+    NineJump.ceilDiv x (d*e) = NineJump.ceilDiv y (d*e) := by
+  rw [← NineJump.ceilDiv_nested x d e hd he,
+      ← NineJump.ceilDiv_nested y d e hd he, h]
+
+/-- A nonempty positive jump class is exactly a half-open interval. -/
+theorem jump_class_interval (n d k : ℕ) (hd : 0 < d) :
+    NineJump.ceilDiv n d = k+1 ↔ k*d < n ∧ n ≤ (k+1)*d := by
+  have h₁ := NineJump.ceilDiv_le_iff n d k hd
+  have h₂ := NineJump.ceilDiv_le_iff n d (k+1) hd
+  omega
+
+end AimeMultiscale
