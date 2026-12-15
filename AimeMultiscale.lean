@@ -20,7 +20,10 @@ theorem scaled_reconstruction (B n : ℕ) (s : ℚ) :
       (B : ℚ) * scaled s (n / B + n % B) -
       ((B : ℚ)-1) * scaled s (n % B) := by
   have h : (n : ℚ) = (B : ℚ) * (n / B : ℕ) + (n % B : ℕ) := by
-    exact_mod_cast (Nat.mod_add_div n B).symm.trans (add_comm _ _)
+    have hn : n = B * (n / B) + n % B := by
+      rw [Nat.add_comm]
+      exact (Nat.mod_add_div n B).symm
+    exact_mod_cast hn
   simp only [scaled, Nat.cast_add]
   rw [h]
   ring
@@ -30,6 +33,7 @@ theorem scaled_invariant (B n : ℕ) (s : ℚ) :
       s * ((B : ℚ)-1) * (n / B : ℕ) := by
   have h := scaled_reconstruction B n s
   simp only [scaled, Nat.cast_add] at *
+  ring_nf at h ⊢
   linarith only [h]
 
 theorem reciprocal_scale (s : ℚ) (hs : s ≠ 0) : s * s⁻¹ = 1 := by
@@ -38,8 +42,8 @@ theorem reciprocal_scale (s : ℚ) (hs : s ≠ 0) : s * s⁻¹ = 1 := by
 theorem residual_refinement (w q r s : ℚ) :
     w * (s*q+r) = s*(w*q)+w*r := by ring
 
-theorem structured_delta (z p c w r : ℚ) :
-    z + p*c+w*r = z+(p*c+w*r) := by ring
+theorem structured_delta (w b c r x bias : ℚ) :
+    w*(x+b*c+r)+bias = (w*x+bias)+(w*b)*c+w*r := by ring
 
 theorem affine_composition (a b c d x : ℚ) :
     a*(c*x+d)+b = (a*c)*x+(a*d+b) := by ring
