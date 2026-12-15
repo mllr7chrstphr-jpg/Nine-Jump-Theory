@@ -26,6 +26,9 @@ jobs:
           - environment: docker
             model: Typed
             solver: split
+          - environment: docker
+            model: Typed
+            solver: extended
     steps:
       - uses: actions/checkout@v4
       - name: Verify production source and generate annotation-only copies
@@ -112,7 +115,11 @@ jobs:
             prover_args+=(-wp-split -wp-split-conj)
           fi
           timeout 120 docker run --rm -v "$PWD/verification/wp74:/work" -w /work "$image" frama-c -wp -wp-rte -wp-model ${{ matrix.model }} -wp-cache-dir /tmp/aime-wp-cache -wp-timeout 30 "${prover_args[@]}" smoke.c 2>&1 | tee verification/smoke.log
-          timeout 1200 docker run --rm -v "$PWD/verification/wp74:/work" -w /work "$image" frama-c -wp -wp-rte -wp-model ${{ matrix.model }} -wp-cache-dir /tmp/aime-wp-cache -wp-timeout 30 "${prover_args[@]}" core63.c 2>&1 | tee verification/wp74.log
+          proof_timeout=30
+          if [ "${{ matrix.solver }}" = extended ]; then
+            proof_timeout=90
+          fi
+          timeout 1500 docker run --rm -v "$PWD/verification/wp74:/work" -w /work "$image" frama-c -wp -wp-rte -wp-model ${{ matrix.model }} -wp-cache-dir /tmp/aime-wp-cache -wp-timeout "$proof_timeout" "${prover_args[@]}" core63.c 2>&1 | tee verification/wp74.log
       - name: Strict proof completeness gate
         run: |
           python3 - <<'PY'
