@@ -406,3 +406,24 @@ theorem shared_dependency_cost (a b : Bool) (c : ℚ) :
   cases a <;> cases b <;> simp
 
 end AimeMultiscale
+
+namespace AimeMultiscale
+
+/-- An overlap is charged once in an additive avoided-work model. -/
+theorem overlap_gain (a b overlap h : ℚ) :
+    (a+b-overlap)-h = (a-h)+b-overlap := by ring
+
+/-- Identical savings cannot be gained a second time; a new overhead reduces gain. -/
+theorem duplicate_saving (w p h₁ h₂ : ℚ) (hh : 0 ≤ h₂) :
+    w-p-h₁-h₂ ≤ w-p-h₁ := by linarith
+
+/-- A marginal gain charges only new work and new setup. -/
+theorem marginal_gain (w p h dw dp dh : ℚ) :
+    ((w+dw)-(p+dp)-(h+dh))-(w-p-h) = dw-dp-dh := by ring
+
+/-- Nonnegative future costs give an optimistic upper bound for pruning. -/
+theorem overlap_upper_bound (w p h dw dp dh : ℚ)
+    (hp : 0 ≤ dp) (hh : 0 ≤ dh) :
+    (w+dw)-(p+dp)-(h+dh) ≤ w+dw-p-h := by linarith
+
+end AimeMultiscale
