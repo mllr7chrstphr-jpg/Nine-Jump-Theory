@@ -1,0 +1,69 @@
+name: AIM-E Why3 Integration
+on:
+  push:
+    branches: [research/aime-verify]
+    paths: ['.github/workflows/aime-why3.yml', 'verification/aime_*.py']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  bridge:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Why3 and reference solver
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y why3 z3
+          why3 --version
+          z3 --version
+          why3 config detect
+          why3 config list-provers
+      - name: Generate genuine Why3 tasks
+        run: |
+          mkdir -p why3-output
+          cat > bridge.why <<'EOF'
+          theory Bridge
+            use int.Int
+            constant x : int
+            constant y : int
+            axiom X: x >= 0
+            axiom Y: y >= 0
+            goal valid_bound: 3*x + 7*y >= 0
+            goal invalid_bound: x >= 1
+          end
+          EOF
+          why3 prove -P Z3 bridge.why | tee why3-reference.txt
+        continue-on-error: true
+      - name: Export solver inputs using Why3 driver
+        run: |
+          why3 prove -P Z3 -o why3-output bridge.why
+          find why3-output -type f
+          test "$(find why3-output -type f | wc -l)" -ge 2
+      - name: Probe AIM-E support without changing generated formulas
+        run: |
+          python3 - <<'PY'
+          import pathlib,sys,json
+          sys.path.insert(0,'verification')
+          from aime_smt import prove_smt,verify_smt
+          results=[]
+          for p in sorted(pathlib.Path('why3-output').rglob('*')):
+              if not p.is_file():continue
+              s=p.read_text()
+              cert=prove_smt(s)
+              if cert is not None:
+                  assert verify_smt(s,cert)
+                  assert 'invalid_bound' not in p.name
+              results.append(dict(file=str(p),status='certified' if cert is not None else 'unknown',certificate=cert))
+          print(json.dumps(results,indent=2))
+          pathlib.Path('why3-bridge-results.json').write_text(json.dumps(results,indent=2))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: why3-bridge
+          path: |
+            why3-output/
+            why3-reference.txt
+            why3-bridge-results.json
