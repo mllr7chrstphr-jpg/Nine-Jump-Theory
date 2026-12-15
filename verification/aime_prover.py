@@ -1,0 +1,38 @@
+"""Incomplete affine certificate generator.
+Search only individual rows and pairs, with exact integer weights.
+Failure means unsupported, not that the goal is false.
+"""
+from aime_check import check
+
+def prove(premises,goal,max_weight=8):
+    if type(max_weight) is not int or not 1<=max_weight<=32:
+        return None
+    if not isinstance(premises,list) or len(premises)>64 or not isinstance(goal,list) or not 1<=len(goal)<=65:
+        return None
+    if any(type(v) is not int or v.bit_length()>4096 for v in goal):
+        return None
+    if any(not isinstance(p,list) or len(p)!=len(goal) or any(type(v) is not int or v.bit_length()>4096 for v in p) for p in premises):
+        return None
+    def candidate(terms):
+        w=[0]*len(premises)
+        for i,k in terms: w[i]=k
+        for j in range(1,len(goal)):
+            if sum(premises[i][j]*k for i,k in terms)!=goal[j]:
+                return None
+        slack=goal[0]-sum(premises[i][0]*k for i,k in terms)
+        if slack>=0 and check(premises,goal,w,slack):
+            return {"weights":w,"slack":slack}
+        return None
+    c=candidate([])
+    if c is not None:return c
+    for i in range(len(premises)):
+        for a in range(1,max_weight+1):
+            c=candidate([(i,a)])
+            if c is not None:return c
+    for i in range(len(premises)):
+        for j in range(i+1,len(premises)):
+            for a in range(1,max_weight+1):
+                for b in range(1,max_weight+1):
+                    c=candidate([(i,a),(j,b)])
+                    if c is not None:return c
+    return None
