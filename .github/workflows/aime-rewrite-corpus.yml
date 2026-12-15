@@ -2,7 +2,7 @@ name: AIM-E Certified Rewrite Corpus
 on:
   push:
     branches: [research/aime-verify]
-    paths: ['verification/aime_rewrite.py','verification/rewrite_wp_corpus.py','.github/workflows/aime-rewrite-corpus.yml']
+    paths: ['verification/aime_rewrite.py','verification/rewrite_wp_corpus.py','verification/aime_smt_rewrite.py','verification/benchmark_smt_rewrite.py','.github/workflows/aime-rewrite-corpus.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -10,7 +10,7 @@ permissions:
 jobs:
   audit:
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -37,8 +37,11 @@ jobs:
           PY
       - run: python -m pip install z3-solver==4.13.4.0
       - run: python verification/rewrite_wp_corpus.py corpus/wp74/export
+      - run: python verification/benchmark_smt_rewrite.py corpus/wp74/export
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: certified-rewrite-corpus
-          path: rewrite-corpus.json
+          path: |
+            rewrite-corpus.json
+            smt-rewrite.json
