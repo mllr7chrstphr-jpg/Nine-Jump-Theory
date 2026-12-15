@@ -181,3 +181,35 @@ theorem saturated_scaled_folds (B n k : ℕ) (s : ℚ)
   rw [he, Nat.mul_one]
 
 end AimeMultiscale
+
+namespace AimeMultiscale
+
+/-- A near-base multiple reaches the saturated grid value exactly when
+    the power threshold covers its positive numerator. -/
+theorem saturation_iff (B n k : ℕ) (s : ℚ)
+    (hB : 2 ≤ B) (hn : 0 < n) (hs : 0 < s) :
+    scaledFolds B k ((B-1)*n) s = scaled s (B-1) ↔ n ≤ B^k := by
+  constructor
+  · intro h
+    rw [scaled_nested B n k s hB] at h
+    have hp : 0 < B^k := pow_pos (by omega) _
+    have he : (B-1)*NineJump.ceilDiv n (B^k) = B-1 := by
+      unfold scaled at h
+      exact_mod_cast (mul_left_cancel₀ (ne_of_gt hs) h)
+    have hb : 0 < B-1 := by omega
+    have hc : NineJump.ceilDiv n (B^k) = 1 := by
+      apply Nat.eq_of_mul_eq_mul_left hb
+      simpa using he
+    have hl : NineJump.ceilDiv n (B^k) ≤ 1 := by omega
+    have ht := (NineJump.ceilDiv_le_iff n (B^k) 1 hp).mp hl
+    simpa using ht
+  · intro h
+    exact saturated_scaled_folds B n k s hB hn h
+
+/-- A reciprocal power threshold is precisely the corresponding growth threshold. -/
+theorem reciprocal_power_threshold (s e b : ℚ) (k : ℕ)
+    (hb : 0 < b) :
+    s / b^k ≤ e ↔ s ≤ e*b^k := by
+  exact div_le_iff₀ (pow_pos hb k)
+
+end AimeMultiscale
