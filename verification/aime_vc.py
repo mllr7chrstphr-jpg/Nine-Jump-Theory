@@ -1,6 +1,6 @@
-"""Restricted straight-line mathematical integer language, not C.
+"""Restricted branching mathematical integer language, not C.
 Assignments use simultaneous expression substitution in a symbolic environment.
-No loops, branches, overflow, memory, or external calls are supported.
+Supports integer comparison branches. No loops, overflow, memory, or external calls.
 """
 from aime_ir import compile_problem, certify, verify
 
@@ -26,23 +26,46 @@ def generate(variables,pre,statements,post):
         raise ValueError("program limit")
     env={v:v for v in variables}
     premises=[relation(r,env) for r in pre]
+    compile_problem(variables,premises,[">=",0,0])
     obligations=[]
-    for stmt in statements:
-        if type(stmt) is not list or not stmt:raise ValueError("statement")
-        if stmt[0]=="assign" and len(stmt)==3 and type(stmt[1]) is str and stmt[1] in env:
-            value=substitute(stmt[2],env)
-            compile_problem(variables,[],[">=",value,0])
-            env[stmt[1]]=value
-        elif stmt[0]=="assert" and len(stmt)==2:
-            goal=relation(stmt[1],env)
-            compile_problem(variables,premises,goal)
-            obligations.append((list(premises),goal))
-            # Do not assume assertions for later goals: conservative independent checking.
-        else:raise ValueError("unsupported statement")
-    for r in post:
-        goal=relation(r,env)
-        compile_problem(variables,premises,goal)
-        obligations.append((list(premises),goal))
+    budget=0
+    def execute(body,states,depth=0):
+        nonlocal budget
+        if type(body) is not list or len(body)>12 or depth>6:
+            raise ValueError("branch depth or body limit")
+        for stmt in body:
+            if type(stmt) is not list or not stmt:raise ValueError("statement")
+            next_states=[]
+            for current,assumptions in states:
+                budget+=1
+                if budget>256:raise ValueError("path budget")
+                if stmt[0]=="assign" and len(stmt)==3 and type(stmt[1]) is str and stmt[1] in current:
+                    value=substitute(stmt[2],current)
+                    compile_problem(variables,[],[">=",value,0])
+                    updated=dict(current);updated[stmt[1]]=value
+                    next_states.append((updated,assumptions))
+                elif stmt[0]=="assert" and len(stmt)==2:
+                    goal=relation(stmt[1],current)
+                    compile_problem(variables,assumptions,goal)
+                    obligations.append((list(assumptions),goal))
+                    next_states.append((current,assumptions))
+                elif stmt[0]=="if" and len(stmt)==4:
+                    guard=relation(stmt[1],current)
+                    complement=[">" if guard[0]==">=" else ">=",guard[2],guard[1]]
+                    for condition,arm in ((guard,stmt[2]),(complement,stmt[3])):
+                        extended=assumptions+[condition]
+                        compile_problem(variables,extended,[">=",0,0])
+                        next_states.extend(execute(arm,[(dict(current),extended)],depth+1))
+                else:raise ValueError("unsupported statement")
+            if len(next_states)>64:raise ValueError("path limit")
+            states=next_states
+        return states
+    for current,assumptions in execute(statements,[(env,premises)]):
+        for r in post:
+            goal=relation(r,current)
+            compile_problem(variables,assumptions,goal)
+            obligations.append((list(assumptions),goal))
+    if len(obligations)>256:raise ValueError("obligation limit")
     if not obligations:raise ValueError("no obligations")
     return obligations
 
