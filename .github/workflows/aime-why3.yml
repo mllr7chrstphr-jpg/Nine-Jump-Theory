@@ -34,11 +34,11 @@ jobs:
             goal invalid_bound: x >= 1
           end
           EOF
-          why3 prove -P Z3 bridge.why | tee why3-reference.txt
+          why3 prove -P 'Z3,4.8.12,' bridge.why | tee why3-reference.txt
         continue-on-error: true
       - name: Export solver inputs using Why3 driver
         run: |
-          why3 prove -P Z3 -o why3-output bridge.why
+          why3 prove -P 'Z3,4.8.12,' -o why3-output bridge.why
           find why3-output -type f
           test "$(find why3-output -type f | wc -l)" -ge 2
       - name: Probe AIM-E support without changing generated formulas
