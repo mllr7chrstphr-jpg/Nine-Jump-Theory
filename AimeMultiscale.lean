@@ -519,3 +519,17 @@ theorem jump_class_interval (n d k : ℕ) (hd : 0 < d) :
   omega
 
 end AimeMultiscale
+
+namespace AimeMultiscale
+
+/-- Expected cost of an exact reuse probe relative to direct execution. -/
+theorem recognition_gain (p c h m : ℚ) :
+    c - (p*h+(1-p)*(c+m)) = p*(c-h)-(1-p)*m := by ring
+
+/-- A profitable probe must exceed the break-even probability when denominator is positive. -/
+theorem recognition_threshold (p c h m : ℚ) (hd : 0 < c-h+m) :
+    0 < p*(c-h)-(1-p)*m ↔ m/(c-h+m) < p := by
+  rw [div_lt_iff₀ hd]
+  constructor <;> intro h₁ <;> nlinarith
+
+end AimeMultiscale
