@@ -273,3 +273,42 @@ theorem cappedPower_threshold (t b k : ℕ) :
   · exact min_eq_left
 
 end AimeMultiscale
+
+namespace AimeMultiscale
+open scoped BigOperators
+
+/-- Shared work with m consumers: independent cost minus shared cost. -/
+theorem shared_cost (m S U H : ℚ) :
+    (m*S+U)-(S+U+H) = (m-1)*S-H := by ring
+
+theorem collective_gain (m S P H : ℚ) :
+    (S-H-P)-(S-H-m*P) = (m-1)*P := by ring
+
+theorem sharing_profitable (m S H : ℚ) :
+    0 < (m-1)*S-H ↔ H < (m-1)*S := by
+  constructor <;> intro h <;> linarith
+
+/-- Quotient/remainder aggregation, prior to a corrected ceiling jump. -/
+theorem distributed_decomposition {I : Type*} [Fintype I]
+    (D : ℕ) (a : I → ℕ) :
+    (∑ i, a i) = D*(∑ i, a i / D)+(∑ i, a i % D) := by
+  rw [Finset.mul_sum, ← Finset.sum_add_distrib]
+  apply Finset.sum_congr rfl
+  intro i _
+  rw [Nat.add_comm]
+  exact (Nat.mod_add_div (a i) D).symm
+
+/-- Sharing the inner factor of two linear forms preserves their sum. -/
+theorem shared_linear (a b v x : ℚ) :
+    a*(v*x)+b*(v*x) = (a+b)*(v*x) := by ring
+
+/-- Linear jump distribution in the scalar case. -/
+theorem jump_distrib (a x y : ℚ) (k : ℕ) :
+    a^k*(x+y) = a^k*x+a^k*y := by ring
+
+theorem jump_compose (a x : ℚ) (j k : ℕ) :
+    a^j*(a^k*x) = a^(j+k)*x := by
+  rw [pow_add]
+  ring
+
+end AimeMultiscale
