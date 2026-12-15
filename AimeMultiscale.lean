@@ -555,3 +555,26 @@ theorem recognition_budget_stop (g hi spent next : ℚ)
     g-spent-next ≤ 0 := by linarith
 
 end AimeMultiscale
+
+namespace AimeMultiscale
+
+/-- Matched factorial cost interaction: individual gains plus interaction equal combined gain. -/
+theorem amplification_identity (t00 t10 t01 t11 : ℚ) :
+    t00-t11 = (t00-t10)+(t00-t01)+(t10+t01-t00-t11) := by ring
+
+theorem amplification_positive (t00 t10 t01 t11 : ℚ) :
+    0 < t10+t01-t00-t11 ↔ (t00-t10)+(t00-t01) < t00-t11 := by
+  constructor <;> intro h <;> linarith
+
+/-- Bounds for the matched cost interaction. -/
+theorem amplification_bounds (a b c d al au bl bu cl cu dl du : ℚ)
+    (ha₁ : al ≤ a) (ha₂ : a ≤ au) (hb₁ : bl ≤ b) (hb₂ : b ≤ bu)
+    (hc₁ : cl ≤ c) (hc₂ : c ≤ cu) (hd₁ : dl ≤ d) (hd₂ : d ≤ du) :
+    bl+cl-au-du ≤ b+c-a-d ∧ b+c-a-d ≤ bu+cu-al-dl := by
+  constructor <;> linarith
+
+/-- Signed-byte multiplication from an unsigned translated input and a shared correction. -/
+theorem translated_dot_term (x w : ℤ) :
+    (x+128)*w-128*w = x*w := by ring
+
+end AimeMultiscale
