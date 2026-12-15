@@ -46,6 +46,27 @@ class ProgramTests(unittest.TestCase):
         self.assertTrue(verify_program(v,[],body,post,cert))
         changed=[["if",[">=","x",0],body[0][2],body[0][3]],*body[1:]]
         self.assertFalse(verify_program(v,[],changed,post,cert))
+    def test_loop_countdown(self):
+        v=["x"]
+        pre=[[">=","x",0]]
+        loop=["while",[">","x",0],[[">=","x",0]],"x",[["assign","x",["-","x",1]]]]
+        post=[[">=",0,"x"],[">=","x",0]]
+        c=prove_program(v,pre,[loop],post)
+        self.assertEqual(len(c),6)
+        self.assertTrue(verify_program(v,pre,[loop],post,c))
+        self.assertFalse(verify_program(v,pre,[loop],post,c[:-1]))
+        bad=loop[:4]+[[["assign","x","x"]]]
+        self.assertFalse(verify_program(v,pre,[bad],post,prove_program(v,pre,[bad],post)))
+        bad=loop[:4]+[[["assign","x",["-","x",2]]]]
+        self.assertFalse(verify_program(v,pre,[bad],post,prove_program(v,pre,[bad],post)))
+    def test_loop_havoc(self):
+        v=["x","y"]
+        pre=[[">=","x",0],[">=","y",0]]
+        loop=["while",[">","x",0],[[">=","x",0]],"x",[["assign","x",["-","x",1]],["assign","y",-1]]]
+        post=[[">=","y",0]]
+        c=prove_program(v,pre,[loop],post)
+        self.assertIsNone(c[-1])
+        self.assertFalse(verify_program(v,pre,[loop],post,c))
     def test_unsupported(self):
         with self.assertRaises(ValueError):generate(["x"],[],[["while",True]],[[">=","x",0]])
         with self.assertRaises(ValueError):generate(["x"],[],[["assign","x",["*","x","x"]]],[[">=","x",0]])
