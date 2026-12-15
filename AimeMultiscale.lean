@@ -482,3 +482,22 @@ theorem rank_move_up (a b q : ℕ) (h : a ≤ b) :
   by_cases ha : a ≤ q <;> by_cases hb : b ≤ q <;> simp_all <;> omega
 
 end AimeMultiscale
+
+namespace AimeMultiscale
+
+/-- Equal sufficient representations imply equal downstream results. -/
+theorem invariant_factor {A B C : Type*} (phi : A → B) (g : B → C)
+    (x y : A) (h : phi x = phi y) :
+    g (phi x) = g (phi y) := by rw [h]
+
+/-- Relative coordinates are invariant under common translation. -/
+theorem relative_translation (a b c : ℚ) :
+    (a+c)-(b+c) = a-b := by ring
+
+/-- Common positive rescaling cancels in a normalized ratio. -/
+theorem normalized_scale (a b c : ℚ) (hb : b ≠ 0) (hc : c ≠ 0) :
+    (c*a)/(c*b) = a/b := by
+  field_simp
+  <;> ring
+
+end AimeMultiscale
