@@ -1,0 +1,57 @@
+import random
+import statistics
+import time
+import unittest
+import z3
+from aime_vc import prove_program,verify_program,generate
+from aime_hybrid import route
+from test_aime_hybrid import sample
+
+class ProgramTests(unittest.TestCase):
+    def test_copy_step(self):
+        v=["f","s","T"]
+        p=[[">=","f","s"],[">=",["-","T","f"],"s"]]
+        body=[["assign","f",["+","f","s"]],["assert",[">=","T","f"]]]
+        post=[[">=","f",["*",2,"s"]]]
+        cert=prove_program(v,p,body,post)
+        self.assertTrue(verify_program(v,p,body,post,cert))
+        self.assertFalse(verify_program(v,p,body,[[">","f",["*",2,"s"]]],cert))
+        self.assertFalse(verify_program(v,p,body,post,cert[:1]))
+    def test_sequential(self):
+        v=["x","y"]
+        p=[[">=","x",0]]
+        b=[["assign","y","x"],["assign","x",["+","x",1]],["assign","y",["+","y","x"]]]
+        g=[[">=","y",1]]
+        c=prove_program(v,p,b,g)
+        self.assertTrue(verify_program(v,p,b,g,c))
+        self.assertIsNone(prove_program(v,p,b,[[">","y",1]])[0])
+    def test_unsupported(self):
+        with self.assertRaises(ValueError):generate(["x"],[],[["while",True]],[[">=","x",0]])
+        with self.assertRaises(ValueError):generate(["x"],[],[["assign","x",["*","x","x"]]],[[">=","x",0]])
+    def test_persistent_solver(self):
+        rng=random.Random(195)
+        cases=[sample(rng.randint(1,8),rng.randint(1,8),i%4==0) for i in range(120)]
+        from aime_smt import prove_smt,verify_smt
+        times={False:[],True:[]}
+        for rep in range(5):
+            results={}
+            for hybrid in ((False,True) if rep%2==0 else (True,False)):
+                solver=z3.SolverFor("QF_LIA")
+                start=time.perf_counter();out=[];calls=0
+                for s in cases:
+                    c=prove_smt(s) if hybrid else None
+                    if c is not None:
+                        self.assertTrue(verify_smt(s,c));out.append("unsat")
+                    else:
+                        solver.push()
+                        solver.from_string(s.replace("(set-logic QF_LIA)","").replace("(check-sat)",""))
+                        out.append(str(solver.check()));calls+=1
+                        solver.pop()
+                times[hybrid].append(time.perf_counter()-start)
+                self.assertEqual(calls,30 if hybrid else 120)
+                results[hybrid]=out
+            self.assertEqual(results[False],results[True])
+            self.assertEqual(results[False],["sat" if i%4==0 else "unsat" for i in range(120)])
+        a,b=statistics.median(times[False]),statistics.median(times[True])
+        print(f"persistent_cases=120 baseline_seconds={a:.6f} hybrid_seconds={b:.6f} speedup={a/b:.3f} z3={z3.get_version_string()}")
+if __name__=="__main__":unittest.main()
