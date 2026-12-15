@@ -68,3 +68,6 @@ jobs:
 
       - name: Verify abstract multi-token decoder and transactional behavior
         run: lake env lean AimeDecoder.lean
+
+      - name: Verify byte-level parser lemmas
+        run: lake env lean AimeParser.lean
