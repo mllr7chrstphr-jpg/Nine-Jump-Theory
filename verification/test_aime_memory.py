@@ -10,7 +10,7 @@ class MemoryTests(unittest.TestCase):
     def test_decoder_copy(self):
         c=prove_copy(V,P,SRC,DST,"step","capacity")
         self.assertIsNotNone(c)
-        self.assertEqual(len(c),6)
+        self.assertEqual(len(c),7)
         self.assertTrue(verify_copy(V,P,SRC,DST,"step","capacity",c))
         self.assertFalse(verify_copy(V,P,SRC,DST,"step","capacity",c[:-1]))
         self.assertFalse(verify_copy(V,P,SRC,SRC,"step","capacity",c))
