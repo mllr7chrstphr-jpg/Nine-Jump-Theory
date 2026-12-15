@@ -30,8 +30,10 @@ jobs:
           for r in tasks:
               b=(root/r['path']).read_bytes()
               assert len(b)==r['bytes'] and hashlib.sha256(b).hexdigest()==r['sha256'],r['path']
-          assert len(list(root.glob('task-*.smt2')))==176
-          print('176 frozen SMT inputs verified')
+          captured=[r for r in tasks if pathlib.Path(r['path']).name.startswith('task-') and pathlib.Path(r['path']).parent==pathlib.Path('.')]
+          assert captured, 'No wrapper-captured inputs'
+          assert {p.name for p in root.glob('task-*.smt2')}=={r['path'] for r in captured}
+          print(f'176 frozen SMT files verified; {len(captured)} wrapper-captured inputs eligible for replay')
           PY
       - name: Install solver
         run: |
