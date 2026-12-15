@@ -95,3 +95,32 @@ theorem precision_interval (a e x : ℚ) (h₁ : a-e ≤ x)
   constructor <;> linarith
 
 end AimeMultiscale
+
+namespace AimeMultiscale
+open scoped BigOperators
+
+/-- Each row of a finite rational matrix distributes over a structured update. -/
+theorem finite_delta {ι : Type*} [Fintype ι]
+    (w x b r : ι → ℚ) (c bias : ℚ) :
+    (∑ j, w j * (x j + b j * c + r j)) + bias =
+      ((∑ j, w j * x j) + bias) +
+        (∑ j, w j * b j) * c + (∑ j, w j * r j) := by
+  simp only [mul_add, Finset.sum_add_distrib, ← mul_assoc, Finset.sum_mul]
+  ring
+
+/-- Exact prefix reconstruction for an arbitrary finite sequence of increments. -/
+theorem prefix_reconstruct (f : ℕ → ℚ) (n : ℕ) :
+    f 0 + ∑ i ∈ Finset.range n, (f (i+1) - f i) = f n := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    rw [Finset.sum_range_succ, ← add_assoc, ih]
+    ring
+
+/-- Weighted aggregation of repeated equal scores before normalization. -/
+theorem grouped_numerator {ι : Type*} [Fintype ι]
+    (p : ℚ) (v : ι → ℚ) :
+    (∑ j, p * v j) = p * ∑ j, v j := by
+  rw [Finset.mul_sum]
+
+end AimeMultiscale
