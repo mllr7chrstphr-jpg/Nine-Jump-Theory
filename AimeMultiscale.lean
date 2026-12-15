@@ -603,3 +603,19 @@ theorem relative_score_local (s anchor delta : ℤ) :
     (s+delta)-anchor = (s-anchor)+delta := by ring
 
 end AimeMultiscale
+
+namespace AimeMultiscale
+
+/-- Reordering independent evaluations and restoring their indices preserves results. -/
+theorem reorder_restore {I A B : Type*} (e : I ≃ I) (x : I → A) (f : A → B) (i : I) :
+    f (x (e (e.symm i))) = f (x i) := by simp
+
+/-- Opposite weight vectors may share a signed aggregate. -/
+theorem signed_factor_group (x y w : ℤ) :
+    x*w + y*(-w) = (x-y)*w := by ring
+
+/-- Two signed-byte planes preserve the exact weighted result. -/
+theorem byte_plane_dot (lo hi w : ℤ) :
+    (lo+256*hi)*w = lo*w+256*(hi*w) := by ring
+
+end AimeMultiscale
