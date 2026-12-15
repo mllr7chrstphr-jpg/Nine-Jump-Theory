@@ -1,0 +1,72 @@
+name: AIM-E Arithmetic Variant
+on:
+  push:
+    branches: [research/aime-cbmc]
+    paths: ['verification/arith_variant.py','.github/workflows/aime-arithmetic.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - name: Generate frozen original and isolated variant
+        run: |
+          cd verification
+          sha256sum -c <<'EOF'
+          badd51a21259fe53f692fab9f28351440f0c1f1670c5b0f29d41280468e1a072  core63.c
+          a2bf2d97c8741206a433d24784397f25be788ca04d18448da29638fefe805f24  core63.h
+          ac2658284ee550f524657d68d4b21960b974db60ca919a080ff20aa098da8938  copy62.h
+          f2de70058a76dcf9fafd4b456ee8ac73579217805c0f226ebf069e06dafb1462  token62.h
+          EOF
+          python3 annotate74.py
+          python3 arith_variant.py
+      - name: Build same pinned Frama-C portfolio
+        run: |
+          base=framac/frama-c@sha256:2296220f5d51cd9842db1d83f0c84390298100bc4efeb1bcab6bad557866f124
+          docker pull "$base"
+          original_user=$(docker image inspect --format '{{.Config.User}}' "$base")
+          docker build --build-arg BASE="$base" --build-arg ORIGINAL_USER="${original_user:-root}" -t aime-arithmetic - <<'EOF'
+          ARG BASE
+          FROM ${BASE}
+          ARG ORIGINAL_USER
+          USER root
+          RUN apt-get update && apt-get install -y --no-install-recommends z3 && rm -rf /var/lib/apt/lists/*
+          USER ${ORIGINAL_USER}
+          EOF
+      - name: Establish all four-byte header equivalence
+        run: |
+          set -o pipefail
+          docker run --rm -v "$PWD/verification/wp74-arithmetic:/work" -w /work aime-arithmetic z3 -smt2 header-equivalence.smt2 | tee verification/header-equivalence.log
+          test "$(cat verification/header-equivalence.log)" = unsat
+      - name: Compare native obligations under identical settings
+        run: |
+          set -o pipefail
+          for dir in wp74 wp74-arithmetic; do
+            timeout 900 docker run --rm -v "$PWD/verification/$dir:/work" -w /work aime-arithmetic frama-c -wp -wp-rte -wp-model Typed -wp-prover alt-ergo,z3 -wp-cache none -wp-timeout 30 core63.c 2>&1 | tee "verification/$dir.log"
+          done
+      - name: Report native coverage; require complete proof for both
+        run: |
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+          results={}
+          for variant in ['wp74','wp74-arithmetic']:
+              s=Path('verification/'+variant+'.log').read_text()
+              m=re.findall(r'Proved goals:\s*(\d+)\s*/\s*(\d+)',s)
+              assert m,variant
+              results[variant]=tuple(map(int,m[-1]))
+          print(results)
+          assert all(a==b and b>0 for a,b in results.values()),'Native proof incomplete'
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: arithmetic-comparison
+          path: |
+            verification/wp74.log
+            verification/wp74-arithmetic.log
+            verification/header-equivalence.log
+            verification/wp74-arithmetic/
