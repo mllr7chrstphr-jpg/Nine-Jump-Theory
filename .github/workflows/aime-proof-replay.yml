@@ -2,7 +2,7 @@ name: AIM-E Real WP Replay
 on:
   push:
     branches: [research/aime-proof-acceleration]
-    paths: ['.github/workflows/aime-proof-replay.yml', 'verification/proof_corpus_replay.py']
+    paths: ['.github/workflows/aime-proof-replay.yml', 'verification/proof_corpus_replay.py', 'verification/proof_structural.py']
   workflow_dispatch:
 permissions:
   contents: read
@@ -40,11 +40,12 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y z3
           z3 --version
-      - name: Replay baseline and exact reuse
+      - name: Compare equivalence-checked structural simplification
         run: |
-          python3 verification/proof_corpus_replay.py corpus/wp74/export --timeout 5 --output corpus-replay.json
+          python3 -m pip install --break-system-packages z3-solver==4.13.4.0
+          python3 verification/proof_structural.py corpus/wp74/export --output structural.json
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: real-wp-replay
-          path: corpus-replay.json
+          name: real-wp-structural
+          path: structural.json
