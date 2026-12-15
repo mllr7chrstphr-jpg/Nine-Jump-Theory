@@ -62,3 +62,6 @@ jobs:
 
       - name: Verify memory regions and repeated-pattern reconstruction
         run: lake env lean AimeMemory.lean
+
+      - name: Verify token products and decoder cursor progression
+        run: lake env lean AimeToken.lean
