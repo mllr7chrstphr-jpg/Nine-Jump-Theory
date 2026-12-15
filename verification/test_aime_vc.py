@@ -44,7 +44,7 @@ class ProgramTests(unittest.TestCase):
                         self.assertTrue(verify_smt(s,c));out.append("unsat")
                     else:
                         solver.push()
-                        solver.from_string(s.replace("(set-logic QF_LIA)","").replace("(check-sat)",""))
+                        solver.add(z3.parse_smt2_string(s.replace("(set-logic QF_LIA)","").replace("(check-sat)","")))
                         out.append(str(solver.check()));calls+=1
                         solver.pop()
                 times[hybrid].append(time.perf_counter()-start)
