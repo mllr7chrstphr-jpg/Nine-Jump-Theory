@@ -47,3 +47,6 @@ jobs:
 
       - name: Verify unified arithmetic identities
         run: lake env lean Unified.lean
+
+      - name: Verify AIM-E certificate soundness
+        run: lake env lean AimeCheck.lean
