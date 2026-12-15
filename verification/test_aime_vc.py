@@ -25,6 +25,27 @@ class ProgramTests(unittest.TestCase):
         c=prove_program(v,p,b,g)
         self.assertTrue(verify_program(v,p,b,g,c))
         self.assertIsNone(prove_program(v,p,b,[[">","y",1]])[0])
+    def test_branch_absolute_value(self):
+        v=["x","y"]
+        body=[["if",[">=","x",0],[["assign","y","x"]],[["assign","y",["-",0,"x"]]]]]
+        post=[[">=","y",0]]
+        cert=prove_program(v,[],body,post)
+        self.assertEqual(len(cert),2)
+        self.assertTrue(verify_program(v,[],body,post,cert))
+        self.assertFalse(verify_program(v,[],body,post,cert[:1]))
+        self.assertIsNone(prove_program(v,[],body,[[">","y",0]])[0])
+        self.assertTrue(verify_program(v,[],body,[[">=","y",0]],cert))
+    def test_branch_strict_guard_and_join(self):
+        v=["x","y"]
+        body=[["if",[">","x",0],[["assign","y",["-","x",1]]],[["assign","y",["-",0,"x"]]]],
+              ["assign","y",["+","y",1]],
+              ["assert",[">","y",0]]]
+        post=[[">=","y",1]]
+        cert=prove_program(v,[],body,post)
+        self.assertEqual(len(cert),4)
+        self.assertTrue(verify_program(v,[],body,post,cert))
+        changed=[["if",[">=","x",0],body[0][2],body[0][3]],*body[1:]]
+        self.assertFalse(verify_program(v,[],changed,post,cert))
     def test_unsupported(self):
         with self.assertRaises(ValueError):generate(["x"],[],[["while",True]],[[">=","x",0]])
         with self.assertRaises(ValueError):generate(["x"],[],[["assign","x",["*","x","x"]]],[[">=","x",0]])
