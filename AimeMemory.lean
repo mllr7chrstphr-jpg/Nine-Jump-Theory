@@ -109,4 +109,61 @@ theorem reconstruct_total {B : Type} (pattern : Nat → B) (w total : Nat)
 
 #print axioms active_copy_step
 #print axioms reconstruct_total
+/-- Explicit deterministic snapshot-copy execution, including the final state. -/
+inductive CopyRun {B : Type} (total : Nat) :
+    Nat → (Nat → B) → Nat → (Nat → B) → Prop where
+  | done (f : Nat) (buf : Nat → B) (h : f = total) :
+      CopyRun total f buf f buf
+  | next (f g : Nat) (buf out : Nat → B) (h : f < total)
+      (tail : CopyRun total (f + min f (total-f))
+        (fun i => if f ≤ i ∧ i < f+min f (total-f)
+          then buf (i-f) else buf i) g out) :
+      CopyRun total f buf g out
+
+theorem copy_run_total {B : Type} (pattern : Nat → B) (w total : Nat)
+    (ht : total % w = 0) :
+    ∀ (remaining filled : Nat) (buf : Nat → B),
+      remaining = total-filled → 0 < filled → filled ≤ total →
+      filled % w = 0 →
+      (∀ i, i < filled → buf i = pattern (i % w)) →
+      ∃ out, CopyRun total filled buf total out ∧
+        ∀ i, i < total → out i = pattern (i % w) := by
+  intro remaining
+  induction remaining using Nat.strong_induction_on with
+  | h r ih =>
+    intro filled buf hr hp hb hf old
+    by_cases he : filled = total
+    · subst filled
+      exact ⟨buf, CopyRun.done total buf rfl, old⟩
+    · have ha : filled < total := by omega
+      obtain ⟨hs, hsf, hbound, hdecrease, halign, hprefix⟩ :=
+        active_copy_step pattern buf w filled total hp ha hf ht old
+      let next := filled + min filled (total-filled)
+      let nextBuf : Nat → B := fun i =>
+        if filled ≤ i ∧ i < next then buf (i-filled) else buf i
+      have hpref : ∀ i, i < next → nextBuf i = pattern (i % w) := by
+        intro i hi
+        by_cases h : i < filled
+        · have hn : ¬ (filled ≤ i ∧ i < next) := by omega
+          simpa [nextBuf, hn] using old i h
+        · have hy : filled ≤ i ∧ i < next := ⟨by omega, hi⟩
+          simpa [nextBuf, hy, h] using hprefix i hi
+      have hlt : total-next < r := by simpa [next, hr] using hdecrease
+      obtain ⟨out, run, correct⟩ :=
+        ih (total-next) hlt next nextBuf rfl (by dsimp [next]; omega)
+          hbound halign hpref
+      exact ⟨out, CopyRun.next filled total buf out ha run, correct⟩
+
+/-- For a 64 MiB token, the arithmetic of one active iteration fits
+    even a 32-bit unsigned representation. -/
+theorem copy_step_uint32 (filled total : Nat)
+    (hp : 0 < filled) (ha : filled < total) (ht : total ≤ 67108864) :
+    total-filled < 2^32 ∧ min filled (total-filled) < 2^32 ∧
+    filled + min filled (total-filled) < 2^32 := by
+  have hs := min_le_right filled (total-filled)
+  norm_num
+  omega
+
+#print axioms copy_run_total
+#print axioms copy_step_uint32
 end AimeMemory
