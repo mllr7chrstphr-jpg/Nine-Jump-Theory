@@ -61,4 +61,52 @@ theorem copy_step_alignment (w filled total : Nat)
 #print axioms periodic_index
 #print axioms copy_extends_prefix
 #print axioms copy_step_alignment
+/-- A single active iteration has positive length, stays in bounds,
+    preserves period alignment and reconstructs every newly initialized byte. -/
+theorem active_copy_step {B : Type} (pattern buf : Nat → B)
+    (w filled total : Nat)
+    (hp : 0 < filled) (ha : filled < total)
+    (hf : filled % w = 0) (ht : total % w = 0)
+    (old : ∀ i, i < filled → buf i = pattern (i % w)) :
+    let step := min filled (total-filled)
+    0 < step ∧ step ≤ filled ∧ filled+step ≤ total ∧
+    total-(filled+step) < total-filled ∧
+    (filled+step) % w = 0 ∧
+    (∀ i, i < filled+step →
+      (if i < filled then buf i else buf (i-filled)) = pattern (i % w)) := by
+  dsimp
+  have hs : 0 < min filled (total-filled) := by omega
+  have hsf : min filled (total-filled) ≤ filled := min_le_left _ _
+  have hsr : min filled (total-filled) ≤ total-filled := min_le_right _ _
+  exact ⟨hs, hsf, by omega, by omega,
+    copy_step_alignment w filled total (by omega) hf ht,
+    copy_extends_prefix pattern buf w filled _ hf hsf old⟩
+
+/-- Complete finite reconstruction in the abstract snapshot-copy model.
+    The induction rank is remaining length, and the returned buffer agrees
+    with the pattern at every index below total. -/
+theorem reconstruct_total {B : Type} (pattern : Nat → B) (w total : Nat)
+    (ht : total % w = 0) :
+    ∀ (remaining : Nat) (filled : Nat) (buf : Nat → B),
+      remaining = total-filled → 0 < filled → filled ≤ total →
+      filled % w = 0 →
+      (∀ i, i < filled → buf i = pattern (i % w)) →
+      ∃ result : Nat → B, ∀ i, i < total → result i = pattern (i % w) := by
+  intro remaining
+  induction remaining using Nat.strong_induction_on with
+  | h r ih =>
+    intro filled buf hr hp hb hf old
+    by_cases he : filled = total
+    · exact ⟨buf, by simpa [he] using old⟩
+    · have ha : filled < total := by omega
+      obtain ⟨hs, hsf, hbound, hdecrease, halign, hprefix⟩ :=
+        active_copy_step pattern buf w filled total hp ha hf ht old
+      let next := filled + min filled (total-filled)
+      let nextBuf : Nat → B := fun i => if i < filled then buf i else buf (i-filled)
+      have hlt : total-next < r := by simpa [next, hr] using hdecrease
+      exact ih (total-next) hlt next nextBuf rfl (by dsimp [next]; omega)
+        hbound halign hprefix
+
+#print axioms active_copy_step
+#print axioms reconstruct_total
 end AimeMemory
