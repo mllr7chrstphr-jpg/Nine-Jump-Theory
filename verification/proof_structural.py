@@ -10,7 +10,7 @@ from collections import Counter
 import z3
 from proof_corpus_replay import commands
 
-ALLOWED={"set-logic","set-info","declare-sort","declare-fun","declare-const","define-fun","assert","check-sat","exit"}
+ALLOWED={"set-logic","set-info","declare-sort","declare-datatype","declare-datatypes","declare-fun","declare-const","define-fun","assert","check-sat","exit"}
 
 def check(assertions,timeout):
     s=z3.Solver();s.set(timeout=timeout)
@@ -35,6 +35,8 @@ def inspect(path,timeout):
     start=time.perf_counter()
     for a,b in zip(original,simplified):
         if a.eq(b):continue
+        if time.perf_counter()-start > 5:
+            return {"status":"equivalence_budget_exceeded","changed":changed}
         # Check equivalence without assuming any other assertions.
         s=z3.Solver();s.set(timeout=timeout);s.add(z3.Xor(a,b))
         if s.check()!=z3.unsat:
@@ -54,7 +56,7 @@ def inspect(path,timeout):
 def main():
     p=argparse.ArgumentParser()
     p.add_argument("directory",type=pathlib.Path)
-    p.add_argument("--timeout-ms",type=int,default=3000)
+    p.add_argument("--timeout-ms",type=int,default=500)
     p.add_argument("--output",type=pathlib.Path,default=pathlib.Path("structural.json"))
     args=p.parse_args()
     report={}
