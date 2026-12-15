@@ -9,7 +9,7 @@ def goals(src,dst,length,capacity):
     se=["+",src,length]
     de=["+",dst,length]
     return [[">=",length,0],[">=",src,0],[">=",dst,se],
-            [">=",capacity,de],[">=",dst,0],[">=",capacity,se]]
+            [">=",capacity,de],[">=",dst,src],[">=",dst,0],[">=",capacity,se]]
 
 def prove_copy(variables,premises,src,dst,length,capacity):
     gs=goals(src,dst,length,capacity)
