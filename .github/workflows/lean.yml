@@ -53,3 +53,6 @@ jobs:
 
       - name: Verify fixed-width header identities
         run: lake env lean AimeBits.lean
+
+      - name: Verify affine IR translation soundness
+        run: lake env lean AimeIR.lean
