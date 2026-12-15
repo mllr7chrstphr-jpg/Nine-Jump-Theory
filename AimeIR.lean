@@ -68,4 +68,31 @@ theorem rewrite_certificate_sound {n : Nat} (a b : Expr n) (r : Row n)
 
 #print axioms rewrite_sound
 #print axioms rewrite_certificate_sound
+/-- The same affine certificate remains sound after replacing variables
+    by arbitrary integer-valued functions of an external state. -/
+theorem opaque_rewrite_sound {n : Nat} {S : Type}
+    (a b : Expr n) (r : Row n)
+    (ha : lower a = r) (hb : lower b = r)
+    (terms : Fin n → S → Int) (state : S) :
+    eval (fun i => terms i state) a =
+      eval (fun i => terms i state) b :=
+  rewrite_certificate_sound a b r ha hb (fun i => terms i state)
+
+/-- Pointwise equality under all states is sufficient to preserve universal
+    integer comparison predicates. -/
+theorem opaque_forall_sound {n : Nat} {S : Type}
+    (a b : Expr n) (h : lower a = lower b)
+    (terms : Fin n → S → Int) (rhs : S → Int) :
+    (∀ s, eval (fun i => terms i s) a ≥ rhs s) ↔
+      (∀ s, eval (fun i => terms i s) b ≥ rhs s) := by
+  constructor
+  · intro hforall s
+    rw [← rewrite_sound a b h (fun i => terms i s)]
+    exact hforall s
+  · intro hforall s
+    rw [rewrite_sound a b h (fun i => terms i s)]
+    exact hforall s
+
+#print axioms opaque_rewrite_sound
+#print axioms opaque_forall_sound
 end AimeIR
