@@ -124,3 +124,60 @@ theorem grouped_numerator {ι : Type*} [Fintype ι]
   rw [Finset.mul_sum]
 
 end AimeMultiscale
+
+namespace AimeMultiscale
+open scoped BigOperators
+
+/-- Full finite linear map, with input, output, and pattern indices. -/
+theorem matrix_delta {I J P : Type*} [Fintype I] [Fintype P]
+    (W : J → I → ℚ) (B : I → P → ℚ) (c : P → ℚ)
+    (x r : I → ℚ) (bias : J → ℚ) (j : J) :
+    (∑ i, W j i * (x i + (∑ p, B i p * c p) + r i)) + bias j =
+      ((∑ i, W j i * x i) + bias j) +
+        (∑ p, (∑ i, W j i * B i p) * c p) +
+        (∑ i, W j i * r i) := by
+  have h : (∑ i, W j i * (∑ p, B i p * c p)) =
+      ∑ p, (∑ i, W j i * B i p) * c p := by
+    simp only [Finset.mul_sum, Finset.sum_mul, mul_assoc]
+    rw [Finset.sum_comm]
+  simp only [mul_add, Finset.sum_add_distrib]
+  rw [h]
+  ring
+
+/-- Applying a factorized matrix, without materializing its product. -/
+theorem factorized_matvec {I H J : Type*} [Fintype I] [Fintype H]
+    (U : J → H → ℚ) (V : H → I → ℚ) (x : I → ℚ) (j : J) :
+    (∑ i, (∑ h, U j h * V h i) * x i) =
+      ∑ h, U j h * (∑ i, V h i * x i) := by
+  simp only [Finset.sum_mul, Finset.mul_sum, mul_assoc]
+  rw [Finset.sum_comm]
+
+/-- Exact fractional scaling can be deferred until after a finite sum. -/
+theorem scaled_dot {I : Type*} [Fintype I]
+    (w x : I → ℚ) (s : ℚ) :
+    (∑ i, w i * (s*x i)) = s * ∑ i, w i * x i := by
+  rw [Finset.mul_sum]
+  apply Finset.sum_congr rfl
+  intro i _
+  ring
+
+/-- Saturation: once the divisor covers a positive numerator,
+    further positional folds cannot reduce a near-base multiple. -/
+theorem saturated_scaled_folds (B n k : ℕ) (s : ℚ)
+    (hB : 2 ≤ B) (hn : 0 < n) (hbound : n ≤ B^k) :
+    scaledFolds B k ((B-1)*n) s = scaled s (B-1) := by
+  rw [scaled_nested B n k s hB]
+  have hp : 0 < B^k := pow_pos (by omega) _
+  have hu : NineJump.ceilDiv n (B^k) ≤ 1 := by
+    apply (NineJump.ceilDiv_le_iff n (B^k) 1 hp).mpr
+    simpa using hbound
+  have hl : 1 ≤ NineJump.ceilDiv n (B^k) := by
+    by_contra h
+    have hz : NineJump.ceilDiv n (B^k) ≤ 0 := by omega
+    have hx := (NineJump.ceilDiv_le_iff n (B^k) 0 hp).mp hz
+    simp at hx
+    omega
+  have he : NineJump.ceilDiv n (B^k) = 1 := by omega
+  rw [he, Nat.mul_one]
+
+end AimeMultiscale
