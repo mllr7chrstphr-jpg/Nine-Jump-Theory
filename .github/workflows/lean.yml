@@ -50,3 +50,6 @@ jobs:
 
       - name: Verify AIM-E certificate soundness
         run: lake env lean AimeCheck.lean
+
+      - name: Verify fixed-width header identities
+        run: lake env lean AimeBits.lean
