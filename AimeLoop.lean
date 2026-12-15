@@ -17,7 +17,7 @@ theorem loop_total (guard inv : S → Prop) (step : S → S) (rank : S → Nat)
   classical
   have aux : ∀ s : S, inv s → ∃ t, Runs guard step s t ∧ inv t ∧ ¬ guard t := by
     intro u
-    refine (measure rank).wf.induction u ?_
+    refine (measure rank).wf.induction (C := fun v => inv v → ∃ t, Runs guard step v t ∧ inv t ∧ ¬ guard t) u ?_
     intro v ih hv
     by_cases hg : guard v
     · have hlt : (measure rank) (step v) v := decrease v hv hg
