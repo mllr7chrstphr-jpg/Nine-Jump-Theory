@@ -637,7 +637,7 @@ theorem positional_remainder_ceiling (n d q r : ℕ)
   · subst r
     have h₁ := NineJump.ceilDiv_le_iff n d q hd
     have h₂ := NineJump.ceilDiv_le_iff n d (NineJump.ceilDiv n d) hd
-    simp only [if_pos rfl, add_zero]
+    simp only [if_true, add_zero]
     have hu : NineJump.ceilDiv n d ≤ q := h₁.mpr (by omega)
     have hl : n ≤ NineJump.ceilDiv n d * d := h₂.mp (le_refl _)
     by_contra h
