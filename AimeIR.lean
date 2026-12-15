@@ -54,4 +54,18 @@ theorem strict_sound (a b : Int) : (a > b) ↔ 0 ≤ a - b - 1 := by omega
 
 #print axioms lower_sound
 #print axioms strict_sound
+/-- Equality of canonical rows certifies equivalence under every valuation. -/
+theorem rewrite_sound {n : Nat} (a b : Expr n)
+    (h : lower a = lower b) (x : Fin n → Int) :
+    eval x a = eval x b := by
+  rw [← lower_sound x a, ← lower_sound x b, h]
+
+/-- A separately supplied row can serve as a certificate for both expressions. -/
+theorem rewrite_certificate_sound {n : Nat} (a b : Expr n) (r : Row n)
+    (ha : lower a = r) (hb : lower b = r) (x : Fin n → Int) :
+    eval x a = eval x b :=
+  rewrite_sound a b (ha.trans hb.symm) x
+
+#print axioms rewrite_sound
+#print axioms rewrite_certificate_sound
 end AimeIR
