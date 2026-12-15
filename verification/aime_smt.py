@@ -5,20 +5,22 @@ conjunctive asserted premises and one final negated goal are accepted.
 import re
 from aime_ir import certify, verify
 
-TOKEN=re.compile(r";[^\n]*|[()]|[A-Za-z_][A-Za-z_0-9]*|[0-9]+|>=|<=|[+*<>-]")
-RESERVED={"assert","not","and","Int","Bool","true","false","let","forall","exists","check-sat","declare-const","set-logic","QF_LIA","mod","div","ite","as","par","match","_","!"}
+RESERVED={"assert","not","and","Int","Bool","true","false","let","forall","exists","check-sat","declare-const","set-logic","QF_LIA","mod","div","ite","as","par","match","_","!","NUMERAL","DECIMAL","STRING","BINARY","HEXADECIMAL","lambda","Real","Array","String","BitVec","to_int","to_real","is_int"}
 
 def parse(source):
     if type(source) is not str or len(source)>1000000:raise ValueError("input limit")
     tokens=[];pos=0
-    # Handle standard command names as single atoms without accepting arbitrary punctuation.
-    pat=re.compile(r";[^\n]*|check-sat|declare-const|set-logic|[()]|[A-Za-z_][A-Za-z_0-9]*|[0-9]+|>=|<=|[+*<>-]")
+    # Consume whole lexical atoms; never split invalid adjacent tokens.
+    pat=re.compile(r";[^\n]*|[()]|[^\s();]+")
+    atom=re.compile(r"(?:check-sat|declare-const|set-logic|[A-Za-z_][A-Za-z_0-9]*|0|[1-9][0-9]*|>=|<=|[+*<>-])")
     while pos<len(source):
         if source[pos].isspace():pos+=1;continue
         m=pat.match(source,pos)
         if not m:raise ValueError("unsupported token")
         t=m.group();pos=m.end()
-        if not t.startswith(";"):tokens.append(t)
+        if not t.startswith(";"):
+            if t not in ("(",")") and not atom.fullmatch(t):raise ValueError("invalid lexical atom")
+            tokens.append(t)
     stack=[];forms=[]
     for t in tokens:
         if t=="(":
