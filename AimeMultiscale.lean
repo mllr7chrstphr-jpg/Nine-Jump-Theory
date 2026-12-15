@@ -655,3 +655,30 @@ theorem positional_remainder_ceiling (n d q r : ℕ)
     omega
 
 end AimeMultiscale
+
+namespace AimeMultiscale
+
+/-- Subtractive Karatsuba identity, independent of the positional base. -/
+theorem subtractive_product (a b c d B : ℤ) :
+    (a*B+b)*(c*B+d) =
+      (a*c)*B^2 + (a*c+b*d+(a-b)*(d-c))*B+b*d := by ring
+
+/-- A quotient estimate at most one below the true quotient can be corrected
+    by comparing its residual against the positive divisor. -/
+theorem one_step_quotient_correction (x d q r : ℤ)
+    (hd : 0 < d) (hr : 0 ≤ r) (hrd : r < 2*d)
+    (hx : x = q*d+r) :
+    x = (q+(if d ≤ r then 1 else 0))*d +
+        (if d ≤ r then r-d else r) ∧
+    0 ≤ (if d ≤ r then r-d else r) ∧
+    (if d ≤ r then r-d else r) < d := by
+  by_cases h : d ≤ r
+  · simp only [if_pos h]
+    constructor
+    · rw [hx]
+      ring
+    · constructor <;> linarith
+  · simp only [if_neg h, add_zero]
+    exact ⟨hx, hr, lt_of_not_ge h⟩
+
+end AimeMultiscale
