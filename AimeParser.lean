@@ -41,7 +41,6 @@ theorem readWord_consumes (xs rest : List UInt8) (v : Nat)
           obtain ⟨_, hr⟩ := h
           subst rest
           simp
-          omega
 
 def readPayload (w : Nat) (xs : List UInt8) : Option (List UInt8 × List UInt8) :=
   if w ≤ xs.length then some (xs.take w, xs.drop w) else none
