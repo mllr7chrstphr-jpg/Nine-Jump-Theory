@@ -57,3 +57,41 @@ theorem precision_monotone (p q : ℕ) (h : p ≤ q) :
   exact Nat.pow_le_pow_right (by decide) h
 
 end AimeMultiscale
+
+namespace AimeMultiscale
+
+/-- Scaling down by a positive factor is the inverse threshold problem. -/
+theorem inverse_threshold (s e t : ℚ) (ht : 0 < t) :
+    s / t ≤ e ↔ s ≤ e*t := by
+  exact div_le_iff₀ ht
+
+theorem reciprocal_threshold (x t : ℚ) (hx : 0 < x) (ht : 0 < t) :
+    x⁻¹ ≤ t⁻¹ ↔ t ≤ x := by
+  rw [inv_le_inv₀ hx ht]
+
+/-- Composition of scalar affine transformations, expressed as a pair. -/
+def compose (a b : ℚ × ℚ) : ℚ × ℚ :=
+  (a.1*b.1, a.1*b.2+a.2)
+def applyAffine (a : ℚ × ℚ) (x : ℚ) := a.1*x+a.2
+
+theorem compose_eval (a b : ℚ × ℚ) (x : ℚ) :
+    applyAffine (compose a b) x = applyAffine a (applyAffine b x) := by
+  unfold applyAffine compose
+  dsimp
+  ring
+
+theorem compose_assoc (a b c : ℚ × ℚ) :
+    compose (compose a b) c = compose a (compose b c) := by
+  apply Prod.ext <;> simp [compose] <;> ring
+
+theorem batch_delta_step (z x y wx wy : ℚ) (h : z = wx) :
+    z + (wy-wx) = wy := by
+  rw [h]
+  ring
+
+theorem precision_interval (a e x : ℚ) (h₁ : a-e ≤ x)
+    (h₂ : x ≤ a+e) : |x-a| ≤ e := by
+  rw [abs_le]
+  constructor <;> linarith
+
+end AimeMultiscale
