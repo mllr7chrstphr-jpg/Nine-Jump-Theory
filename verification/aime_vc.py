@@ -4,6 +4,7 @@ Supports integer comparison branches and annotated non-nested loops.
 No overflow, memory, or external calls.
 """
 from aime_ir import compile_problem, certify, verify
+from aime_rewrite import rewrite, verify_rewrite
 
 def substitute(expr,env,depth=0):
     if depth>64:raise ValueError("expression depth")
@@ -20,7 +21,7 @@ def relation(r,env):
         raise ValueError("unsupported relation")
     return [r[0],substitute(r[1],env),substitute(r[2],env)]
 
-def generate(variables,pre,statements,post):
+def generate(variables,pre,statements,post,*,normalize_assignments=False):
     if type(variables) is not list or len(variables)>32 or any(type(v) is not str or not v for v in variables) or len(set(variables))!=len(variables):
         raise ValueError("invalid variables")
     if type(pre) is not list or type(statements) is not list or type(post) is not list or len(statements)>12 or len(post)>32:
@@ -43,6 +44,11 @@ def generate(variables,pre,statements,post):
                 if stmt[0]=="assign" and len(stmt)==3 and type(stmt[1]) is str and stmt[1] in current:
                     value=substitute(stmt[2],current)
                     compile_problem(variables,[],[">=",value,0])
+                    if normalize_assignments:
+                        result=rewrite(value,variables)
+                        if result is None or not verify_rewrite(value,result["expression"],variables,result["certificate"]):
+                            raise ValueError("assignment rewrite unconfirmed")
+                        value=result["expression"]
                     updated=dict(current);updated[stmt[1]]=value
                     next_states.append((updated,assumptions))
                 elif stmt[0]=="assert" and len(stmt)==2:
@@ -100,8 +106,8 @@ def generate(variables,pre,statements,post):
     if not obligations:raise ValueError("no obligations")
     return obligations
 
-def prove_program(variables,pre,statements,post):
-    obligations=generate(variables,pre,statements,post)
+def prove_program(variables,pre,statements,post,*,normalize_assignments=False):
+    obligations=generate(variables,pre,statements,post,normalize_assignments=normalize_assignments)
     return [certify(variables,p,g) for p,g in obligations]
 
 def verify_program(variables,pre,statements,post,certificates):
