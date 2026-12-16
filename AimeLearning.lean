@@ -228,4 +228,15 @@ theorem repeated_scalar_sum (f : Nat → Nat) (block : List Nat) (n : Nat) :
   induction n with
   | zero => simp
   | succ n ih => simp [List.replicate_succ, List.map_append, List.sum_append, ih, Nat.succ_mul, Nat.add_comm]
+-- Exact shifted comparison over the entire finite input certifies repetition.
+theorem finite_period_step {A : Type*} (f : ℕ → A) (w n r k : ℕ)
+    (h : ∀ i : ℕ, i+w < n → f (i+w) = f i)
+    (hn : r+w*k < n) : f (r+w*k) = f r := by
+  induction k with
+  | zero => simp
+  | succ k ih =>
+    rw [Nat.mul_succ, ← Nat.add_assoc] at hn ⊢
+    exact (h (r+w*k) hn).trans (ih (by omega))
+theorem grouped_weighted_pair (p v₁ v₂ : ℝ) :
+    p*v₁+p*v₂=p*(v₁+v₂) := by ring
 end AimeLearning
