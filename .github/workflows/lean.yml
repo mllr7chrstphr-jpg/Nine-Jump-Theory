@@ -76,3 +76,6 @@ jobs:
         run: |
           lake env lean -o .lake/build/lib/lean/Generalized.olean Generalized.lean
           lake env lean AimeMultiscale.lean
+
+      - name: Verify learning and transfer contracts
+        run: lake env lean AimeLearning.lean
