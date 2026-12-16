@@ -253,4 +253,16 @@ theorem recognition_partition (kept omitted : List Nat) :
 theorem retained_best (a b c : ℝ) :
     min (min a b) c = min a (min b c) := min_assoc a b c
 theorem retained_best_nonregression (a b : ℝ) : min a b ≤ a := min_le_left a b
+-- Shared mathematical memory: repeated consumers and exact retained counts.
+theorem shared_consumer_cost (n preparation query overhead : ℝ) :
+    n*(preparation+query)-(preparation+n*query+overhead) =
+      (n-1)*preparation-overhead := by ring
+theorem shared_consumer_profitable (n preparation overhead : ℝ) :
+    0 < (n-1)*preparation-overhead ↔ overhead < (n-1)*preparation := by exact sub_pos
+theorem shared_rank_append (a b : List Nat) :
+    (a ++ b).sum = a.sum+b.sum := by simp
+theorem shared_rank_monotone (a b : List Nat) :
+    a.sum ≤ (a ++ b).sum := by simp
+theorem shared_projection {A B C : Type*} (f : A → B) (g : A → C) (x : A) :
+    (f x,g x).1 = f x ∧ (f x,g x).2 = g x := by simp
 end AimeLearning
