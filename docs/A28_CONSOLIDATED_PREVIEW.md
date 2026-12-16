@@ -1,0 +1,9 @@
+# AIM-E 0.1.0a28 consolidated experimental preview
+
+Private developer package built and installed on Linux x86-64. Existing a27 Engine source preserved; opt-in ExperimentalEngine exposes partitioned multiplication, native masked attention, relative grouped attention, event-grid scheduling, concurrent snapshot storage and periodic CRC. Source-only native build on explicit request. No production or public release claim.
+
+Installed-wheel tests: 427 integrated checks; selected retained regressions: 3,000 decision corners, 6,003 exact power checks, 4,608 rank comparisons, 72 injected recovery checks. Total selected historical regression checks 13,683. No full suite or independent replication claim.
+
+Prepared multiplication copies operands, calibrates against an independent Python integer oracle, chooses a candidate only if its maximum observed timing is lower than every alternative minimum, and retains baseline otherwise. Seven samples in fresh eight-pair 8192-bit near-boundary experiment: a27 automatic native 332309,621163,384067,539741,319089,400832,377397 ns; a28 partitioned 33089,34011,28283,140040,13691,46349,18808 ns. Medians 384067/33089 ns (11.61x). Calibration cost excluded; no GMP in this integration test; applies only to prepared operands. Sample separation is descriptive, not statistical guarantee.
+
+Generic repertoire is advisory, caller-established repeatable pure workloads only. No automatic all-division integration, persistent evidence store, live binary/dependency invalidation or transfer to unseen inputs. Source fingerprints captured per instance. Existing Engine defaults unchanged. Full private code remains in local bundle, not this public repository. Personal Mac, complete ARM64 engine testing, independent reviewer replication, full formal code verification, power-loss tests, realistic neural/GPU tests, licensing and production security remain open. Prior hosted public-subset CI and release-gate evidence preserved.
