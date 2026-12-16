@@ -141,4 +141,39 @@ theorem policy_net_gain (fixed adaptive selection learning : ℝ) :
     fixed-(adaptive+selection+learning) > 0 ↔
       adaptive+selection+learning < fixed := by
   exact sub_pos
+-- Repeated affine feedback and separation of preparation from execution.
+def feedbackIter (a x : ℝ) (p : ℝ) : ℕ → ℝ
+  | 0 => p
+  | n+1 => a * feedbackIter a x p n + (1-a)*x
+theorem feedback_closed (a x p : ℝ) (n : ℕ) :
+    feedbackIter a x p n = a^n*p+(1-a^n)*x := by
+  induction n with
+  | zero => simp [feedbackIter]
+  | succ n ih => simp only [feedbackIter, ih, pow_succ]; ring
+theorem feedback_inverse (a x p : ℝ) (n : ℕ) (ha : a ≠ 0) :
+    (feedbackIter a x p n-(1-a^n)*x)/a^n = p := by
+  rw [feedback_closed]
+  have hn : a^n ≠ 0 := pow_ne_zero n ha
+  field_simp <;> ring
+def learningCompose (after before : ℝ × ℝ) : ℝ × ℝ :=
+  (after.1*before.1, after.1*before.2+after.2)
+def learningEval (d : ℝ × ℝ) (p : ℝ) : ℝ := d.1*p+d.2
+theorem learning_compose_eval (a b : ℝ × ℝ) (p : ℝ) :
+    learningEval (learningCompose a b) p = learningEval a (learningEval b p) := by
+  simp only [learningEval, learningCompose]; ring
+theorem learning_compose_assoc (a b c : ℝ × ℝ) :
+    learningCompose a (learningCompose b c) = learningCompose (learningCompose a b) c := by
+  apply Prod.ext <;> simp only [learningCompose] <;> ring
+theorem learning_now (execution cost saving : ℝ) :
+    execution+cost-saving < execution ↔ cost < saving := by
+  constructor <;> intro h <;> linarith
+theorem deferred_cost (n baseline prepared setup deferred : ℝ) :
+    n*baseline-(setup+n*prepared+deferred) =
+      n*(baseline-prepared)-setup-deferred := by ring
+theorem feedback_double (a b : ℝ × ℝ) (p : ℝ) :
+    learningEval (learningCompose a a) (learningEval b p) =
+      learningEval a (learningEval a (learningEval b p)) := by
+  rw [learning_compose_eval]
+theorem feedback_inverse_step (a b p : ℝ) (ha : a ≠ 0) :
+    (a*p+b-b)/a=p := by field_simp <;> ring
 end AimeLearning
