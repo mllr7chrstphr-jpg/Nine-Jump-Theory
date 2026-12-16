@@ -1,0 +1,38 @@
+name: AIM-E portable research checks
+on:
+  workflow_dispatch:
+  push:
+    branches: [research/aime-reference-arithmetic]
+    paths:
+      - '.github/workflows/aime-portability.yml'
+      - 'experiments/release_gates/portable_verify.py'
+      - 'experiments/reference_arithmetic/reference_arithmetic.py'
+      - 'verification/core63.*'
+      - 'verification/copy62.h'
+      - 'verification/token62.h'
+permissions:
+  contents: read
+jobs:
+  portable:
+    timeout-minutes: 8
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: ubuntu-24.04
+            arch: x86_64
+          - runner: ubuntu-24.04-arm
+            arch: aarch64
+          - runner: macos-15
+            arch: arm64
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Confirm target architecture and run public-scope tests
+        env:
+          EXPECT_ARCH: ${{ matrix.arch }}
+        run: |
+          test "$(uname -m)" = "$EXPECT_ARCH"
+          python3 experiments/release_gates/portable_verify.py .
