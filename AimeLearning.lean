@@ -246,8 +246,8 @@ theorem recall_matching (key winner fallback : Nat) :
     recalledRoute key key winner fallback = winner := by simp [recalledRoute]
 theorem recall_mismatch (stored current winner fallback : Nat) (h : stored ≠ current) :
     recalledRoute stored current winner fallback = fallback := by simp [recalledRoute, h]
-theorem recall_replaces_calibration (n learn recall execute : ℝ) :
-    n*(learn+execute)-(learn+n*(recall+execute)) = (n-1)*learn-n*recall := by ring
+theorem recall_replaces_calibration (n learnCost recallCost execCost : ℝ) :
+    n*(learnCost+execCost)-(learnCost+n*(recallCost+execCost)) = (n-1)*learnCost-n*recallCost := by ring
 theorem recognition_partition (kept omitted : List Nat) :
     (kept ++ omitted).sum = kept.sum + omitted.sum := by simp
 theorem retained_best (a b c : ℝ) :
