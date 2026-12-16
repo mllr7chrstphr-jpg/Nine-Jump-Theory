@@ -292,4 +292,15 @@ theorem segmented_frame_size (a b c d : ℕ) :
     (a+b)+(c+d) = (a+c)+(b+d) := by omega
 theorem binary_repeated_descriptor (a b p : ℝ) :
     a*(a*p+b)+b = a^2*p+(a+1)*b := by ring
+-- a44 radix contraction and bounded coefficient arithmetic.
+theorem radix16_split (x : ℕ) : x % 65536 + 65536 * (x / 65536) = x := by omega
+theorem radix16_recombine (a b : ℕ) (ha : a < 65536) :
+    (a+65536*b)%65536=a ∧ (a+65536*b)/65536=b := by omega
+theorem dense16_leaf_bound (a b : ℤ)
+    (ha : |a| ≤ 4194240) (hb : |b| ≤ 4194240) :
+    |a*b| ≤ 17591649177600 := by
+  rw [abs_mul]
+  exact (mul_le_mul ha hb (abs_nonneg _) (by norm_num)).trans (by norm_num)
+theorem softmax_common_shift (a b : ℝ) :
+    Real.exp (a-b) = Real.exp a / Real.exp b := Real.exp_sub a b
 end AimeLearning
