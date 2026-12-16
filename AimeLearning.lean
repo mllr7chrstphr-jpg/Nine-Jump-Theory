@@ -176,4 +176,22 @@ theorem feedback_double (a b : ℝ × ℝ) (p : ℝ) :
   rw [learning_compose_eval]
 theorem feedback_inverse_step (a b p : ℝ) (ha : a ≠ 0) :
     (a*p+b-b)/a=p := by field_simp <;> ring
+-- Mathematics-first intelligence accounting. All cost variables share a unit.
+theorem shared_intelligence_gain (n shared math unique overhead : ℝ) :
+    n*(shared+math+unique+overhead)-(shared+n*(math+unique+overhead)) =
+      (n-1)*shared := by ring
+theorem shared_intelligence_net (n shared math unique overhead maintenance : ℝ) :
+    n*(shared+math+unique+overhead)-(shared+n*(math+unique+overhead)+maintenance) =
+      (n-1)*shared-maintenance := by ring
+theorem prepared_profitable (n saving setup : ℝ) :
+    0 < n*saving-setup ↔ setup < n*saving := by exact sub_pos
+theorem sample_lower_saving (baseline candidate low high : ℝ)
+    (hb : low ≤ baseline) (hc : candidate ≤ high) :
+    low-high ≤ baseline-candidate := by linarith
+theorem amortized_lower_saving (n baseline candidate low high setup : ℝ)
+    (hn : 0 ≤ n) (hb : low ≤ baseline) (hc : candidate ≤ high)
+    (h : setup < n*(low-high)) :
+    setup < n*(baseline-candidate) := by
+  have hs : low-high ≤ baseline-candidate := by linarith
+  exact lt_of_lt_of_le h (mul_le_mul_of_nonneg_left hs hn)
 end AimeLearning
