@@ -194,4 +194,38 @@ theorem amortized_lower_saving (n baseline candidate low high setup : ℝ)
     setup < n*(baseline-candidate) := by
   have hs : low-high ≤ baseline-candidate := by linarith
   exact lt_of_lt_of_le h (mul_le_mul_of_nonneg_left hs hn)
+-- Matched-contract internal amplification and exact scalar summaries.
+theorem internal_gain_chain (external previous current : ℝ)
+    (hp : previous ≠ 0) (hc : current ≠ 0) :
+    (external/previous)*(previous/current) = external/current := by
+  field_simp <;> ring
+def affineSquareSum (a b : ℤ) : ℕ → ℤ
+  | 0 => 0
+  | n+1 => affineSquareSum a b n + ((a+(n:ℤ)+1)*b)^2
+theorem affine_square_aggregate (a b : ℤ) (n : ℕ) :
+    6 * affineSquareSum a b n =
+      b^2*(6*(n:ℤ)*a^2+6*a*(n:ℤ)*((n:ℤ)+1)+(n:ℤ)*((n:ℤ)+1)*(2*(n:ℤ)+1)) := by
+  induction n with
+  | zero => simp [affineSquareSum]
+  | succ n ih =>
+    simp only [affineSquareSum, Nat.cast_succ]
+    calc
+      6 * (affineSquareSum a b n + ((a+(n:ℤ)+1)*b)^2) =
+        6 * affineSquareSum a b n + 6*((a+(n:ℤ)+1)*b)^2 := by ring
+      _ = _ := by rw [ih]; ring
+theorem affine_16_sum (a b : ℤ) :
+    affineSum a b 16 = b*(16*a+136) := by
+  have h := affine_aggregate a b 16
+  norm_num at h
+  nlinarith
+theorem affine_16_square (a b : ℤ) :
+    affineSquareSum a b 16 = b*b*(16*a*a+272*a+1496) := by
+  have h := affine_square_aggregate a b 16
+  norm_num at h
+  nlinarith
+theorem repeated_scalar_sum (f : Nat → Nat) (block : List Nat) (n : Nat) :
+    ((List.flatten (List.replicate n block)).map f).sum = n*(block.map f).sum := by
+  induction n with
+  | zero => simp
+  | succ n ih => simp [List.replicate_succ, List.map_append, List.sum_append, ih, Nat.succ_mul, Nat.add_comm]
 end AimeLearning
