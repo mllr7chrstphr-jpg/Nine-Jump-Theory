@@ -79,7 +79,7 @@ theorem boundary_product (b u v : ℤ) :
 theorem affine_moment (a b x : ℤ) :
     (a*x+b)^2=a^2*x^2+2*a*b*x+b^2 := by ring
 theorem normalize_pair (a b c : ℝ) (hb : b ≠ 0) (hc : c ≠ 0) :
-    (c*a)/(c*b)=a/b := by field_simp
+    (c*a)/(c*b)=a/b := by field_simp <;> ring
 theorem periodic_length (w k : ℕ) (block : List Nat) (h : block.length = w) :
     (List.flatten (List.replicate k block)).length = w*k := by
   induction k with
@@ -94,4 +94,32 @@ theorem recorded_interaction_id1 : (512 : ℤ)-273-262+23=0 := by decide
 theorem recorded_interaction_id2 : (512 : ℤ)-274-262+24=0 := by decide
 theorem recorded_interaction_ood1 : (512 : ℤ)-257-257+2=0 := by decide
 theorem recorded_interaction_ood2 : (512 : ℤ)-259-256+3=0 := by decide
+-- Feedback is measured on a fixed scale and comparable task contract.
+theorem feedback_telescopes (q0 q1 q2 : ℝ) :
+    (q1-q0)+(q2-q1)=q2-q0 := by ring
+theorem feedback_net_gain (q0 q1 q2 cost : ℝ) :
+    (q2-q0)-cost > q1-q0 ↔ q2-q1 > cost := by
+  constructor <;> intro h <;> linarith
+theorem feedback_gate (q0 q1 threshold : ℝ) (h : threshold ≤ q1-q0) :
+    q0+threshold ≤ q1 := by linarith
+theorem feedback_update_bounded (p x alpha : ℝ)
+    (hp : 0 ≤ p) (hp' : p ≤ 1) (hx : 0 ≤ x) (hx' : x ≤ 1)
+    (ha : 0 ≤ alpha) (ha' : alpha ≤ 1) :
+    0 ≤ (1-alpha)*p+alpha*x ∧ (1-alpha)*p+alpha*x ≤ 1 := by
+  have hna : 0 ≤ 1-alpha := by linarith
+  constructor
+  · exact add_nonneg (mul_nonneg hna hp) (mul_nonneg ha hx)
+  · have h1 := mul_le_mul_of_nonneg_left hp' hna
+    have h2 := mul_le_mul_of_nonneg_left hx' ha
+    linarith
+theorem feedback_update_direction (p x alpha : ℝ) (ha : 0 ≤ alpha) (h : p ≤ x) :
+    p ≤ (1-alpha)*p+alpha*x := by
+  have hm := mul_nonneg ha (sub_nonneg.mpr h)
+  nlinarith
+theorem feedback_no_regression (old new : ℝ) (h : old ≤ new) :
+    0 ≤ new-old := sub_nonneg.mpr h
+theorem feedback_transfer_interaction (q0 qa qb qab : ℝ) :
+    qab-qa-qb+q0 = (qab-qa)-(qb-q0) := by ring
+theorem feedback_cost_amortized (n before after cost : ℝ) :
+    n*(before-after)-cost = n*before-(n*after+cost) := by ring
 end AimeLearning
