@@ -1,0 +1,16 @@
+# AIM-E a28 cross-generation amplification checkpoint
+
+Experimental; a27 remains consolidated baseline. No defaults changed, no production or universal performance claim. Local Linux CPU measurements, not independent replication.
+
+- Partitioned reference multiplication: 32,768-bit 63/64 eligible pairs initial a27 auto 3.298827 ms, whole-batch a28 5.421917, partition 0.308674; repeat auto 4.236724, partition 0.397096. Small mixed and sparse cases can regress.
+- Resident GMP comparison: independent-seed 32,768-bit boundary encoded GMP 3.701660, prepared GMP+export 3.320808, resident multiply-only 2.585835, partition 0.097546 ms. Preparation excluded from resident routes; multiply-only has different output contract. Dense prepared GMP+export 3.166977 vs partition 3.702612 ms.
+- Native reverse-edge event scheduling: initial local full/scan/event 2.610833/2.101608/4.045729 ms; repeat native topology prep 2.385113/2.131362/2.823903. Larger 4096-root local full 3.967830 vs prepared event 4.382042; dense full 4.178126 vs prepared event 36.742195. Preserve existing routes.
+- Attention four-way common translation: direct 13.896273, group/local sums 1.967946, relative 4.063574, combined 0.813021 ms. Interaction -8.677774 ms: overlapping savings. Declared duplicate-key groups, unmasked, NumPy projection. Group-only faster than combination for random group changes.
+- Compressed-domain CRC: recovered v63 periodic token format, 4 MiB decoded, repeated decode+CRC 1.651581 vs compressed CRC 0.010276 ms; mixed 1.133903/0.052018; literal 1.332692/1.076416. 1000 valid and 3000 malformed checks. CRC is not authentication; no general transport or security claim.
+- Data: a26 already coalesces final assignments. Four cooperating POSIX writers, 49 committed transactions, 192 final rank/record checks, incomplete-tail recovery. Serialized reopen 28.839028 vs persistent 13.736068 ms. No simultaneous reader or power-loss claim.
+- Neural: three seeds, fixed 450-image digits holdout. Dense 26122 parameters 97.185%; rank8 11786 97.185%; rank10 12298 97.037%; rank8+512 residual 12298 97.185%. No clear gain over smaller rank8; no optimized residual inference claim.
+- Latent reuse cancel direct/reuse/measured 6.313553/3.896573/1.968808 ms; mixed 6.456839/3.481270/5.892941; random 5.241743/5.784790/7.292224. Retain direct and simple reuse. Existing bounded controller 500 corner-box checks.
+
+Main initial and repeat 15,750,176 compared positions each; secondary 11,811,442; refinement 37,847,040. Counts include repeated timing rounds and floating tolerance checks. Scoped native ASan/UBSan 8,001 assertions, no new Lean/Frama-C claims. All code remains experimental valid-buffer scope. ARM64, independent replication, native attention, stronger realistic models, general concurrent durability, historical codec recovery, security and licensing review remain open.
+
+Local Atlas V3 contains 57 explained formula families, 1,073 automatically extracted equation candidates, all 132 milestone identifiers, and raw experiments. Private conversation excerpts and full website not published here. This commit records results, not a source-code synchronization or new release. Preserve the a23–a27 strongest routes and promote only against matched evidence.
