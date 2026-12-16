@@ -25,17 +25,14 @@ theorem execution_interaction (t0 ta tb tab : ℝ) :
     ta+tb-tab-t0 = (t0-tab)-((t0-ta)+(t0-tb)) := by ring
 theorem transfer_positive (before after cost : ℝ) (hc : 0 < cost) :
     0 < (after-before)/cost ↔ before < after := by
-  rw [div_pos_iff]; constructor
-  · intro h; rcases h with h | h
-    · linarith [h.1]
-    · linarith [h.2]
-  · intro h; exact Or.inl ⟨sub_pos.mpr h,hc⟩
+  rw [lt_div_iff₀ hc, zero_mul, sub_pos]
 theorem transfer_threshold (before after cost threshold : ℝ) (hc : 0 < cost) :
     threshold ≤ (after-before)/cost ↔ threshold*cost ≤ after-before := by
   exact le_div_iff₀ hc
 theorem net_break_even (n delta expense : ℝ) (hd : 0 < delta) :
     0 < n*delta-expense ↔ expense/delta < n := by
-  rw [lt_sub_iff_add_lt, div_lt_iff₀ hd]; simp
+  rw [div_lt_iff₀ hd]
+  constructor <;> intro h <;> linarith
 theorem shared_accounting (independent initial adaptation validation : ℝ) :
     independent-(initial+adaptation+validation) =
       independent-initial-adaptation-validation := by ring
@@ -56,4 +53,45 @@ theorem residual_product (a b u v : ℤ) :
 theorem effective_measured (before after cost minGain maxCost : ℕ)
     (hgain : before + minGain ≤ after) (hcost : cost ≤ maxCost) :
     minGain ≤ after-before ∧ cost ≤ maxCost := by omega
+theorem transfer_superadditive (q0 qa qb qab : ℝ) :
+    0 < qab-qa-qb+q0 ↔ (qa-q0)+(qb-q0) < qab-q0 := by
+  constructor <;> intro h <;> linarith
+theorem combined_quality (qa qb qab : ℝ) :
+    max qa qb < qab ↔ qa < qab ∧ qb < qab := by
+  exact max_lt_iff
+theorem shared_cost_gain (initial localA localB transferA transferB : ℝ) :
+    0 < (localA+localB)-(initial+transferA+transferB) ↔
+      initial+transferA+transferB < localA+localB := by
+  exact sub_pos
+theorem weighted_shared_step (a b : Bool) (w : ℚ) :
+    (if a || b then w else 0) =
+      (if a then w else 0)+(if b then w else 0)-(if a && b then w else 0) := by
+  cases a <;> cases b <;> simp
+theorem learning_refresh (p hit : ℝ) (hp0 : 0 ≤ p) (hp1 : p ≤ 1)
+    (hh0 : 0 ≤ hit) (hh1 : hit ≤ 1) :
+    0 ≤ (3*p+hit)/4 ∧ (3*p+hit)/4 ≤ 1 := by constructor <;> linarith
+theorem recognition_gain (p c h m : ℝ) :
+    p*(c-h)-(1-p)*m = p*(c-h+m)-m := by ring
+theorem weakness_to_value (ga gb interaction : ℝ) (h : -gb < interaction) :
+    ga < ga+gb+interaction := by linarith
+theorem boundary_product (b u v : ℤ) :
+    (b-u)*(b-v)=b*b-b*(u+v)+u*v := by ring
+theorem affine_moment (a b x : ℤ) :
+    (a*x+b)^2=a^2*x^2+2*a*b*x+b^2 := by ring
+theorem normalize_pair (a b c : ℝ) (hb : b ≠ 0) (hc : c ≠ 0) :
+    (c*a)/(c*b)=a/b := by field_simp
+theorem periodic_length (w k : ℕ) (block : List Nat) (h : block.length = w) :
+    (List.flatten (List.replicate k block)).length = w*k := by
+  induction k with
+  | zero => simp
+  | succ k ih => simp [List.replicate_succ, ih, h, Nat.mul_succ, Nat.add_comm]
+-- Exact certificates over recorded held-out counts, not a theorem of general learning.
+theorem recorded_seed3301_id : (23 : ℕ)+480 ≤ 512 := by decide
+theorem recorded_seed3302_id : (24 : ℕ)+480 ≤ 512 := by decide
+theorem recorded_seed3301_ood : (2 : ℕ)+500 ≤ 512 := by decide
+theorem recorded_seed3302_ood : (3 : ℕ)+500 ≤ 512 := by decide
+theorem recorded_interaction_id1 : (512 : ℤ)-273-262+23=0 := by decide
+theorem recorded_interaction_id2 : (512 : ℤ)-274-262+24=0 := by decide
+theorem recorded_interaction_ood1 : (512 : ℤ)-257-257+2=0 := by decide
+theorem recorded_interaction_ood2 : (512 : ℤ)-259-256+3=0 := by decide
 end AimeLearning
