@@ -122,4 +122,23 @@ theorem feedback_transfer_interaction (q0 qa qb qab : ℝ) :
     qab-qa-qb+q0 = (qab-qa)-(qb-q0) := by ring
 theorem feedback_cost_amortized (n before after cost : ℝ) :
     n*(before-after)-cost = n*before-(n*after+cost) := by ring
+theorem ratio_compare (ga gb ca cb : ℝ) (ha : 0 < ca) (hb : 0 < cb) :
+    gb/cb < ga/ca ↔ gb*ca < ga*cb := by
+  rw [lt_div_iff₀ ha]
+  rw [div_mul_eq_mul_div, div_lt_iff₀ hb]
+theorem mean_add (s n x : ℝ) (hn : n ≠ 0) (hn1 : n+1 ≠ 0) :
+    (s+x)/(n+1) = s/n+(x-s/n)/(n+1) := by
+  field_simp <;> ring
+theorem mean_remove (s n x : ℝ) (hn : n ≠ 0) (hm : n-1 ≠ 0) :
+    (s-x)/(n-1) = (n*(s/n)-x)/(n-1) := by
+  field_simp <;> ring
+theorem learn_unlearn (s n x : ℝ) :
+    (s+x-x,n+1-1) = (s,n) := by
+  congr 1 <;> ring
+theorem count_remove_valid (s f : ℕ) (h : 0 < s) :
+    (s-1)+f+1 = s+f := by omega
+theorem policy_net_gain (fixed adaptive selection learning : ℝ) :
+    fixed-(adaptive+selection+learning) > 0 ↔
+      adaptive+selection+learning < fixed := by
+  exact sub_pos
 end AimeLearning
