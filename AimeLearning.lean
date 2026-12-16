@@ -303,4 +303,20 @@ theorem dense16_leaf_bound (a b : ℤ)
   exact (mul_le_mul ha hb (abs_nonneg _) (by norm_num)).trans (by norm_num)
 theorem softmax_common_shift (a b : ℝ) :
     Real.exp (a-b) = Real.exp a / Real.exp b := Real.exp_sub a b
+-- Terminology-led exploration: exact jump walking/leaps and periodic range creases.
+def creaseJumpIndex (n : ℕ) : ℕ := (n-1)/10+1
+theorem crease_jump_leap (n k : ℕ) (hn : 1 ≤ n) :
+    creaseJumpIndex (n+10*k) = creaseJumpIndex n+k := by
+  unfold creaseJumpIndex
+  omega
+theorem crease_jump_walk (k r : ℕ) (hr : r < 10) :
+    creaseJumpIndex (1+10*k+r) = k+1 := by
+  unfold creaseJumpIndex
+  omega
+theorem crease_prefix_leap (q k b r : ℕ) :
+    (q+k)*b+r = (q*b+r)+k*b := by ring
+theorem crease_range_projection (q₁ q₂ b r₁ r₂ : ℤ) :
+    (q₂*b+r₂)-(q₁*b+r₁) = (q₂-q₁)*b+r₂-r₁ := by ring
+theorem crease_range_join (a b c : ℤ) :
+    (b-a)+(c-b)=c-a := by ring
 end AimeLearning
