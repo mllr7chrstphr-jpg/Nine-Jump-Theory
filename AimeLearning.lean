@@ -277,4 +277,19 @@ theorem native_int8_accumulator_bound (n : ℕ) (h : n ≤ 65535) :
     n*255*128 ≤ 2147483647 := by omega
 theorem native_int8_signed_bound (n : ℕ) (h : n ≤ 65535) :
     n*128*128 ≤ 2147483647 := by omega
+-- Abstract native bounded affine descriptor and segmented frame arithmetic.
+theorem bounded_affine_compose (a b d c e f : ℕ)
+    (hx : a+b ≤ d) (hy : c+e ≤ f) :
+    a*c+(a*e+b*f) ≤ d*f := by
+  calc
+    a*c+(a*e+b*f) = a*(c+e)+b*f := by ring
+    _ ≤ a*f+b*f := Nat.add_le_add_right (Nat.mul_le_mul_left a hy) _
+    _ = (a+b)*f := by ring
+    _ ≤ d*f := Nat.mul_le_mul_right f hx
+theorem bounded_frame_partition (w k n : ℕ) (h : w*k = n) :
+    w*k ≤ n := le_of_eq h
+theorem segmented_frame_size (a b c d : ℕ) :
+    (a+b)+(c+d) = (a+c)+(b+d) := by omega
+theorem binary_repeated_descriptor (a b p : ℝ) :
+    a*(a*p+b)+b = a^2*p+(a+1)*b := by ring
 end AimeLearning
