@@ -265,4 +265,16 @@ theorem shared_rank_monotone (a b : List Nat) :
     a.sum ≤ (a ++ b).sum := by simp
 theorem shared_projection {A B C : Type*} (f : A → B) (g : A → C) (x : A) :
     (f x,g x).1 = f x ∧ (f x,g x).2 = g x := by simp
+-- Native routing and interface accounting (abstract, not C verification).
+theorem native_sparse_swap (a b : ℕ) : a*b=b*a := Nat.mul_comm a b
+theorem native_partition_product (a b : ℕ) (swap : Bool) :
+    (if swap then b*a else a*b)=a*b := by
+  cases swap <;> simp [Nat.mul_comm]
+theorem native_batch_boundary_savings (n math crossing assembly overhead : ℝ) :
+    (math+n*crossing+assembly)-(math+crossing+overhead) =
+      (n-1)*crossing+assembly-overhead := by ring
+theorem native_int8_accumulator_bound (n : ℕ) (h : n ≤ 65535) :
+    n*255*128 ≤ 2147483647 := by omega
+theorem native_int8_signed_bound (n : ℕ) (h : n ≤ 65535) :
+    n*128*128 ≤ 2147483647 := by omega
 end AimeLearning
