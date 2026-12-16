@@ -239,4 +239,18 @@ theorem finite_period_step {A : Type*} (f : ℕ → A) (w n r k : ℕ)
     exact (h (r+w*k) hn).trans (ih (by omega))
 theorem grouped_weighted_pair (p v₁ v₂ : ℝ) :
     p*v₁+p*v₂=p*(v₁+v₂) := by ring
+-- Automaticity: exact contract binding, reusable cost and evidence composition.
+def recalledRoute (stored current : Nat) (winner fallback : Nat) : Nat :=
+  if stored = current then winner else fallback
+theorem recall_matching (key winner fallback : Nat) :
+    recalledRoute key key winner fallback = winner := by simp [recalledRoute]
+theorem recall_mismatch (stored current winner fallback : Nat) (h : stored ≠ current) :
+    recalledRoute stored current winner fallback = fallback := by simp [recalledRoute, h]
+theorem recall_replaces_calibration (n learn recall execute : ℝ) :
+    n*(learn+execute)-(learn+n*(recall+execute)) = (n-1)*learn-n*recall := by ring
+theorem recognition_partition (kept omitted : List Nat) :
+    (kept ++ omitted).sum = kept.sum + omitted.sum := by simp
+theorem retained_best (a b c : ℝ) :
+    min (min a b) c = min a (min b c) := min_assoc a b c
+theorem retained_best_nonregression (a b : ℝ) : min a b ≤ a := min_le_left a b
 end AimeLearning
