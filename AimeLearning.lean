@@ -335,4 +335,14 @@ theorem shape_reuse_savings (n setup check execCost : ℝ) :
 theorem shape_equivalent_composition {A B C : Type*} (f g : A → B)
     (h : ∀ x, f x = g x) (project : B → C) (x : A) :
     project (f x)=project (g x) := by rw [h x]
+-- a48: abstract pleated prefix offsets and cross-region projections.
+theorem pleat_region_projection (base q b r : ℤ) :
+    (base+q*b+r)-base=q*b+r := by ring
+theorem pleat_cross_region (a b p q : ℤ) :
+    (b+q)-(a+p)=(b-a)+q-p := by ring
+theorem pleat_three_ranges (a b c d : ℤ) :
+    (b-a)+(c-b)+(d-c)=d-a := by ring
+theorem pleat_partial_block (q p r : ℕ) (h : r < p) (hp : 0 < p) :
+    (q*p+r) % p = r := by
+  simp [Nat.add_mod, Nat.mod_eq_of_lt h, hp]
 end AimeLearning
