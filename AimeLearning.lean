@@ -319,4 +319,20 @@ theorem crease_range_projection (q₁ q₂ b r₁ r₂ : ℤ) :
     (q₂*b+r₂)-(q₁*b+r₁) = (q₂-q₁)*b+r₂-r₁ := by ring
 theorem crease_range_join (a b c : ℤ) :
     (b-a)+(c-b)=c-a := by ring
+-- Goal-directed construction: abstract choice, reuse and budget accounting.
+theorem shape_min_preserves_incumbent (old candidate : ℕ) :
+    min old candidate ≤ old := min_le_left _ _
+theorem shape_min_feasible (a b budget : ℕ) (ha : a ≤ budget) (hb : b ≤ budget) :
+    min a b ≤ budget := (min_le_left a b).trans ha
+theorem shape_prepared_budget (handle primary fallback budget : ℕ)
+    (h : handle + max primary fallback ≤ budget) :
+    handle + primary ≤ budget ∧ handle + fallback ≤ budget := by
+  constructor
+  · exact (Nat.add_le_add_left (le_max_left primary fallback) handle).trans h
+  · exact (Nat.add_le_add_left (le_max_right primary fallback) handle).trans h
+theorem shape_reuse_savings (n setup check execCost : ℝ) :
+    n*(check+execCost)-(setup+n*execCost)=n*check-setup := by ring
+theorem shape_equivalent_composition {A B C : Type*} (f g : A → B)
+    (h : ∀ x, f x = g x) (project : B → C) (x : A) :
+    project (f x)=project (g x) := by rw [h x]
 end AimeLearning
